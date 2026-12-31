@@ -1,0 +1,24 @@
+name: Repository quality checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-release-tooling:
+    name: Check release tooling syntax
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate JSON template
+        run: python3 -m json.tool docs/release-manifest.template.json > /dev/null
+
+      - name: Validate JavaScript syntax
+        run: node --check scripts/validate-release-manifest.mjs
