@@ -38,7 +38,7 @@ See [PLATFORM_GUIDE.md](PLATFORM_GUIDE.md) before publishing any platform build.
 1. Confirm the build is the intended EOT production version and platform.
 2. Verify the official EOT app icon is embedded in the native package using the exact supplied artwork; do not redraw or substitute it.
 3. Check code signing, installation, launch, and core event-discovery flows on a clean device.
-4. Create a versioned GitHub Release and attach the final installer plus its SHA-256 checksum file (for Android/Windows/macOS).
+4. Create a versioned GitHub Release and attach the final installer files (Android/Windows/macOS). After publishing, the repository's GitHub Actions workflow automatically generates and attaches `SHA256SUMS.txt`.
 5. For iOS, publish through App Store Connect/TestFlight and record the official distribution URL.
 6. Update the matching platform URL in the existing EOT download portal release desk, then test the public portal link end-to-end.
 
