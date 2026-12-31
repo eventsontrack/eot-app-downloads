@@ -1,0 +1,81 @@
+name: Generate release SHA-256 checksums
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing published release tag (for example v1.0.0)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-checksums-${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  checksums:
+    name: Hash published release assets
+    runs-on: ubuntu-latest
+    steps:
+      - name: Select release tag
+        id: release
+        shell: bash
+        env:
+          EVENT_TAG: ${{ github.event.release.tag_name || '' }}
+          INPUT_TAG: ${{ inputs.tag || '' }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          TAG="$EVENT_TAG"
+          if [[ -z "$TAG" ]]; then TAG="$INPUT_TAG"; fi
+          if [[ -z "$TAG" ]]; then TAG="$REF_NAME"; fi
+          if [[ -z "$TAG" ]]; then
+            echo "No release tag supplied." >&2
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Download published release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.release.outputs.tag }}
+          GH_PROMPT_DISABLED: "1"
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/eot-release-assets"
+          gh release download "$TAG" --dir "$RUNNER_TEMP/eot-release-assets" --repo "$GH_REPO"
+          shopt -s nullglob
+          files=("$RUNNER_TEMP/eot-release-assets"/*)
+          if (( ${#files[@]} == 0 )); then
+            echo "The release has no downloadable assets to checksum." >&2
+            exit 1
+          fi
+
+      - name: Generate SHA-256SUMS.txt
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/eot-release-assets"
+          find . -maxdepth 1 -type f ! -name 'SHA256SUMS.txt' -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS.txt
+          if [[ ! -s SHA256SUMS.txt ]]; then
+            echo "No release binary assets found to hash." >&2
+            exit 1
+          fi
+          cat SHA256SUMS.txt
+
+      - name: Attach checksum file to the same GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.release.outputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" "$RUNNER_TEMP/eot-release-assets/SHA256SUMS.txt" --clobber --repo "$GH_REPO"
