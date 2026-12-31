@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "tag": "vX.Y.Z",
+  "version": "X.Y.Z",
+  "releaseDate": "YYYY-MM-DD",
+  "source": {
+    "provider": "Floot",
+    "project": "Events On Track",
+    "projectId": "80b4765a-9800-45c7-b65a-a11362693d5c",
+    "releaseId": "",
+    "sourceDigest": ""
+  },
+  "appIcon": {
+    "artwork": "Original supplied square black-background silver-and-purple EOT emblem",
+    "verified": false
+  },
+  "platforms": {
+    "android": {
+      "included": false,
+      "distribution": "apk",
+      "asset": "",
+      "downloadUrl": "",
+      "sha256": "",
+      "packageId": "in.eventsontrack.app",
+      "versionCode": "",
+      "minOS": "Android 8.0+",
+      "architecture": "Universal",
+      "signatureVerified": false
+    },
+    "ios": {
+      "included": false,
+      "distribution": "app_store",
+      "url": "",
+      "bundleId": "",
+      "buildNumber": "",
+      "minOS": "",
+      "signatureVerified": false
+    },
+    "windows": {
+      "included": false,
+      "distribution": "msix",
+      "asset": "",
+      "downloadUrl": "",
+      "sha256": "",
+      "packageId": "",
+      "minOS": "",
+      "architecture": "x64",
+      "signatureVerified": false
+    },
+    "macos": {
+      "included": false,
+      "distribution": "dmg",
+      "asset": "",
+      "downloadUrl": "",
+      "sha256": "",
+      "packageId": "",
+      "minOS": "",
+      "architecture": "",
+      "signatureVerified": false,
+      "notarized": false
+    }
+  }
+}
