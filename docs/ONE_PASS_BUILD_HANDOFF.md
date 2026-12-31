@@ -1,0 +1,43 @@
+# EOT One-Pass Native Build Handoff
+
+This document is designed to keep the limited Floot native-build allowance protected. Do not start a native build, desktop build, mobile build, test build, or publish operation that can start a build until the project owner explicitly authorizes it.
+
+## Work that can be completed before using a build slot
+
+- Confirm the production web app is the intended source of truth.
+- Finish and save all desired app code, admin, privacy/terms, profile, event-sharing, review, and reporting changes.
+- Run type checks, unit tests, static review, and browser/preview QA without invoking a native build.
+- Confirm package ID, app version, platform identifiers, permissions, icons, splash settings, and deep links.
+- Confirm the exact original EOT square emblem is available and selected as the app icon. Never redraw or substitute it.
+- Freeze the final app source and record its Floot release ID and source digest.
+- Complete the download portal and GitHub release-preflight setup.
+- Prepare a draft GitHub Release and release-manifest.json only after actual packages exist.
+
+## Build-window sequence (only after explicit owner approval)
+
+1. Re-read Floot publish status and confirm the remaining native-build allowance.
+2. Re-read the saved project state and source digest; do not rely on an earlier snapshot.
+3. Confirm the owner authorizes the exact platform/build actions to be started. Never assume the two monthly slots can be spent automatically.
+4. Build only the authorized native targets. Avoid retries or speculative test builds.
+5. Save the returned package files immediately. Record version, build number, source release ID, source digest, and build result.
+6. Verify the exact original EOT emblem is embedded in every built package.
+7. Verify package IDs, signing, installation, launch, and the core event-discovery flows.
+8. For Android, capture the signed APK (or the official Play distribution URL), version code, package ID, minimum Android version, architecture, signature verification, and SHA-256.
+9. For iOS, use App Store Connect/TestFlight and capture the official URL, bundle ID, build number, signing, and supported iOS version. Do not offer a generic IPA as a universal public download.
+10. For Windows, verify package format, architecture, minimum Windows version, publisher signature, install, upgrade, and uninstall.
+11. For macOS outside the Mac App Store, verify Developer ID signing, notarization, architecture, Gatekeeper launch, and install.
+12. Create a DRAFT GitHub Release, attach the final binaries, and attach a completed release-manifest.json based on docs/release-manifest.template.json.
+13. Run EOT release preflight from the GitHub Actions tab against the draft tag. Fix every failed check before publication.
+14. Publish the GitHub Release. The checksum workflow then generates and attaches SHA256SUMS.txt.
+15. Download the published assets again and compare their SHA-256 hashes against the generated file.
+16. Enter the exact release URL, checksum, version, build number, package information, signature information, and release notes into the existing EOT Admin Release Desk.
+17. Verify the public download portal from a signed-out browser/device. Check the correct platform link, file download, and installation instructions.
+18. For iOS, enter the official App Store/TestFlight URL and test the destination separately.
+
+## Hard stop rules
+
+- Never use a native build allowance for a preview, speculative retry, icon experiment, or unfinished source.
+- Never publish dummy download links, placeholder versions, fake checksums, or unverified packages.
+- Do not mark a platform published until its real artifact/distribution URL and integrity/signing checks are complete.
+- Do not expose signing certificates, provisioning profiles, API keys, admin keys, or personal data in GitHub.
+- Do not create a second public download portal or enable paid R2 storage as a workaround.
