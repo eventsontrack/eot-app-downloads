@@ -18,6 +18,7 @@ This document is designed to keep the limited Floot native-build allowance prote
 1. Re-read Floot publish status and confirm the remaining native-build allowance.
 2. Re-read the saved project state and source digest; do not rely on an earlier snapshot.
 3. Confirm the owner authorizes the exact platform/build actions to be started. Never assume the two monthly slots can be spent automatically.
+4. Before spending a slot, verify whether Floot can package Android and iOS together and Windows and macOS together in one invocation, and confirm exactly how each combined target set is charged. Do not assume two monthly build units automatically cover four separate installers. If the target/slot mapping is unclear or the intended outputs do not fit the allowance, stop before building and ask the owner to choose priorities.
 4. Build only the authorized native targets. Avoid retries or speculative test builds.
 5. Save the returned package files immediately. Record version, build number, source release ID, source digest, and build result.
 6. Verify the exact original EOT emblem is embedded in every built package.
