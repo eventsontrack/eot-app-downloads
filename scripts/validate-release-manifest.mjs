@@ -32,6 +32,9 @@ const isAppleStoreUrl = (value) => {
 };
 const tag = String(release.tagName || release.tag_name || "");
 const assetNames = new Set((release.assets || []).map((asset) => asset.name));
+const exactAssetUrl = (name) =>
+  "https://github.com/eventsontrack/eot-app-downloads/releases/download/" +
+  tag + "/" + encodeURIComponent(name);
 
 if (release.isDraft !== true && release.is_draft !== true) {
   fail("Preflight must run against a DRAFT GitHub Release; do not publish before it passes.");
@@ -60,7 +63,11 @@ function checkBinary(platform, allowedDistributions, extensions) {
     fail(platform + ": asset extension must be one of " + extensions.join(", ") + ".");
   }
   if (!isSha256(item.sha256)) fail(platform + ": provide the SHA-256 hash of the exact final asset.");
-  if (!isHttps(item.downloadUrl)) fail(platform + ": downloadUrl must be HTTPS.");
+  if (!isHttps(item.downloadUrl) || item.downloadUrl !== exactAssetUrl(item.asset)) {
+    fail(platform + ": downloadUrl must exactly match this repository's GitHub Release asset URL.");
+  }
+  if (!String(item.minOS || "").trim()) fail(platform + ": minimum supported OS version is required.");
+  if (!String(item.architecture || "").trim()) fail(platform + ": CPU architecture is required.");
   if (item.signatureVerified !== true) fail(platform + ": publisher signature must be checked on the final asset.");
 }
 
@@ -69,11 +76,13 @@ if (android?.included === true) {
   if (android.distribution === "apk") {
     checkBinary("android", ["apk"], [".apk"]);
     if (android.packageId !== "in.eventsontrack.app") fail("android: packageId must match the app's configured ID in.eventsontrack.app.");
+    if (!/^\d+$/.test(String(android.versionCode || ""))) fail("android: versionCode must be a numeric Android version code.");
   } else if (android.distribution === "play_store") {
     if (!isHttps(android.downloadUrl) || !String(android.downloadUrl).startsWith("https://play.google.com/store/apps/")) {
       fail("android: Play Store distribution requires the official Google Play app URL.");
     }
     if (android.packageId !== "in.eventsontrack.app") fail("android: packageId must match the app's configured ID in.eventsontrack.app.");
+    if (android.signatureVerified !== true) fail("android: verify the production Play App Signing identity.");
   } else {
     fail("android: distribution must be apk or play_store.");
   }
@@ -85,6 +94,9 @@ if (ios?.included === true) {
   if (!isAppleStoreUrl(ios.url)) fail("ios: use an official HTTPS apps.apple.com or testflight.apple.com URL; do not publish a generic IPA link.");
   if (ios.distribution === "app_store" && !String(ios.url).startsWith("https://apps.apple.com/")) fail("ios: App Store distribution requires an apps.apple.com URL.");
   if (ios.distribution === "testflight" && !String(ios.url).startsWith("https://testflight.apple.com/")) fail("ios: TestFlight distribution requires a testflight.apple.com URL.");
+  if (!String(ios.bundleId || "").trim()) fail("ios: bundleId is required.");
+  if (!String(ios.buildNumber || "").trim()) fail("ios: buildNumber is required.");
+  if (!String(ios.minOS || "").trim()) fail("ios: minimum supported iOS version is required.");
   if (ios.signatureVerified !== true) fail("ios: confirm the App Store Connect/TestFlight signed build and its bundle identity.");
 }
 
@@ -99,6 +111,7 @@ if (macos?.included === true) {
     if (!isAppleStoreUrl(macos.url) || !String(macos.url).startsWith("https://apps.apple.com/")) {
       fail("macos: Mac App Store distribution requires an official apps.apple.com URL.");
     }
+    if (macos.signatureVerified !== true) fail("macos: confirm the Mac App Store signed app identity.");
   } else {
     checkBinary("macos", ["dmg", "pkg", "zip"], [".dmg", ".pkg", ".zip"]);
     if (macos.notarized !== true) fail("macos: public Developer ID distribution must be notarized.");
