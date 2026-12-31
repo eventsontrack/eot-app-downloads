@@ -1,0 +1,40 @@
+name: EOT release preflight
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Draft release tag to validate (for example v1.0.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eot-release-preflight-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Validate draft release before publication
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out release validation tools
+        uses: actions/checkout@v4
+
+      - name: Download draft release manifest and inspect attached assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+          GH_PROMPT_DISABLED: "1"
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/eot-preflight"
+          gh release view "$TAG" --repo "$GH_REPO" --json tagName,isDraft,assets > "$RUNNER_TEMP/eot-preflight/release.json"
+          gh release download "$TAG" --repo "$GH_REPO" --pattern "release-manifest.json" --dir "$RUNNER_TEMP/eot-preflight"
+          node scripts/validate-release-manifest.mjs \
+            "$RUNNER_TEMP/eot-preflight/release-manifest.json" \
+            "$RUNNER_TEMP/eot-preflight/release.json"
