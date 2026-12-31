@@ -13,9 +13,9 @@ Use consistent, human-readable names that include product, platform, architectur
 - Android: `EOT-Android-vX.Y.Z.apk`
 - Windows x64: `EOT-Windows-x64-vX.Y.Z.exe` or the actual signed MSIX package format
 - macOS universal: `EOT-macOS-universal-vX.Y.Z.dmg` or signed PKG
-- Checksums: `SHA256SUMS.txt`
+- Checksums: `SHA256SUMS.txt` (generated automatically after release publication)
 
-Do not rename an installer after generating its checksum. If the file changes, regenerate the checksum.
+Do not rename an installer after checksums are generated. If a file changes, rerun the checksum workflow.
 
 ## 3. Build and verification gate
 
@@ -32,10 +32,13 @@ Before publication, confirm all of the following:
 ## 4. Publish
 
 1. Create a GitHub Release for the matching `vX.Y.Z` tag.
-2. Attach the final platform installer files and `SHA256SUMS.txt` for downloadable binary packages.
+2. Attach the final platform installer files (Android, Windows, and/or macOS) before publishing the release.
 3. Add concise release notes, supported OS/architecture details, and any known limitations.
-4. Download the uploaded assets once and verify their SHA-256 hashes against the published checksum file.
-5. Only then add the exact asset URL to the existing EOT admin release desk.
+4. Publish the release. The GitHub Actions workflow `.github/workflows/release-checksums.yml` automatically downloads the published assets, generates `SHA256SUMS.txt`, and attaches it to that same release.
+5. Confirm the checksum workflow succeeded, then download the uploaded assets and verify their SHA-256 hashes against the attached checksum file.
+6. Only then add the exact asset URL to the existing EOT admin release desk.
+
+To regenerate checksums for an existing release, manually run **Generate release SHA-256 checksums** under the repository's Actions tab and provide the existing release tag.
 
 For iOS, use an App Store or TestFlight URL issued by Apple's distribution workflow. Do not present a raw IPA as a general public install link. An IPA may be used only through a valid, appropriately signed and provisioned distribution process.
 
@@ -54,4 +57,4 @@ If a release is defective or a link is wrong:
 - Remove or mark the affected release unavailable in the portal immediately.
 - Preserve the release record and notes for traceability.
 - Publish a corrected patch version rather than silently replacing a binary under the same version.
-- Recalculate and republish checksums for every corrected asset.
+- Regenerate checksums for every corrected asset.
