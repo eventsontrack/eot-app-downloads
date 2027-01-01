@@ -161,12 +161,14 @@ class EotArchivedPage {
     required this.offset,
     required this.nextOffset,
     required this.generatedAt,
+    this.isCached = false,
   });
 
   final List<EotEvent> events;
   final int total, limit, offset;
   final int? nextOffset;
   final DateTime? generatedAt;
+  final bool isCached;
 
   factory EotArchivedPage.fromJson(Map<String, dynamic> json) {
     final rawEvents = json['events'];
@@ -183,8 +185,20 @@ class EotArchivedPage {
       offset: int.tryParse('${json['offset'] ?? ''}') ?? 0,
       nextOffset: json['nextOffset'] == null ? null : int.tryParse('${json['nextOffset']}'),
       generatedAt: _parseDate(json['generated_at']),
+      isCached: _truthy(json['is_cached']),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'ok': true,
+    'events': events.map((event) => event.toJson()).toList(),
+    'total': total,
+    'limit': limit,
+    'offset': offset,
+    'nextOffset': nextOffset,
+    'generated_at': generatedAt?.toIso8601String(),
+    'is_cached': isCached,
+  };
 }
 
 class EotArtistDetail {
