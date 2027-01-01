@@ -54,6 +54,37 @@ jobs:
           test -f native-client/macos/Runner.xcodeproj/project.pbxproj
           test -f native-client/windows/CMakeLists.txt
 
+      - name: Validate Apple metadata and Windows product settings
+        run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          files = [
+              "ios/Runner/Info.plist",
+              "ios/Runner/Base.lproj/LaunchScreen.storyboard",
+              "ios/Runner/Base.lproj/Main.storyboard",
+              "macos/Runner/Info.plist",
+              "macos/Runner/Base.lproj/MainMenu.xib",
+          ]
+          for path in files:
+              ET.parse(path)
+              print(f"XML OK: {path}")
+
+          with open("ios/Runner.xcodeproj/project.pbxproj", encoding="utf-8") as f:
+              ios_project = f.read()
+          with open("macos/Runner/Configs/AppInfo.xcconfig", encoding="utf-8") as f:
+              mac_settings = f.read()
+          with open("windows/CMakeLists.txt", encoding="utf-8") as f:
+              windows_cmake = f.read()
+          with open("windows/runner/main.cpp", encoding="utf-8") as f:
+              windows_main = f.read()
+
+          assert "PRODUCT_BUNDLE_IDENTIFIER = in.eventsontrack.app" in ios_project
+          assert "PRODUCT_BUNDLE_IDENTIFIER = in.eventsontrack.app" in mac_settings
+          assert 'set(BINARY_NAME "EventsOnTrack")' in windows_cmake
+          assert 'window.Create(L"Events On Track"' in windows_main
+          print("EOT platform identifiers and product labels OK")
+          PY
+
       - name: Resolve Dart dependencies
         run: flutter pub get
 
