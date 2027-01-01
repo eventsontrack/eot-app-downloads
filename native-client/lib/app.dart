@@ -210,9 +210,9 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.lastSynced, required this.syncing, required this.onRefresh});
+  const _TopBar({required this.lastSynced, required this.syncing, required this.offline, required this.onRefresh});
   final DateTime? lastSynced;
-  final bool syncing;
+  final bool syncing, offline;
   final VoidCallback onRefresh;
 
   @override
