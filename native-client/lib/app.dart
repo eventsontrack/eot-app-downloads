@@ -66,16 +66,19 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
       _store.savedSnapshots(),
       _store.cachedCatalogue(),
       _store.followedArtistIds(),
+      _store.cachedWeeklyLeaderboard(),
     ]);
     final saved = results[0] as Set<String>;
     final snapshots = results[1] as Map<String, EotEvent>;
     final cached = results[2] as CachedEotCatalogue?;
     final followedArtistIds = results[3] as Set<String>;
+    final cachedLeaderboard = results[4] as EotWeeklyLeaderboard?;
     if (mounted) {
       setState(() {
         _savedIds = saved;
         _savedSnapshots = snapshots;
         _followedArtistIds = followedArtistIds;
+        _weeklyLeaderboard = cachedLeaderboard;
         if (cached != null) {
           _data = cached.data;
           _lastSynced = cached.cachedAt;
@@ -122,6 +125,7 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
       final next = results[0] as EotSyncData;
       final leaderboard = results[1] as EotWeeklyLeaderboard?;
       await _store.saveCatalogue(next);
+      if (leaderboard != null) await _store.saveWeeklyLeaderboard(leaderboard);
       await _store.refreshSnapshots(next.events);
       final saved = await _store.savedIds();
       final snapshots = await _store.savedSnapshots();
