@@ -139,6 +139,7 @@ void main() {
         'id': 'notice-1',
         'title': 'EOT update',
         'message': 'Saved to local cache',
+        'event_id': 'cache-event',
         'created_at': '2027-01-01T10:00:00Z',
       }],
     });
@@ -152,6 +153,7 @@ void main() {
     expect(restored.artists.single.verificationLabel, 'Verified by EOT');
     expect(restored.cities, ['Guwahati']);
     expect(restored.announcements.single.message, 'Saved to local cache');
+    expect(restored.announcements.single.eventId, 'cache-event');
     expect(restored.generatedAt, original.generatedAt);
     expect(restored.changedAt, original.changedAt);
   });
