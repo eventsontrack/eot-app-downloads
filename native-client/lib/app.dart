@@ -100,7 +100,8 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
       final results = await Future.wait([_api.fetchSync(), _api.fetchWeeklyLeaderboard()]);
       final next = results[0] as EotSyncData;
       final leaderboard = results[1] as EotWeeklyLeaderboard?;
-      await _store.saveCatalogue(next);\n      await _store.refreshSnapshots(next.events);
+      await _store.saveCatalogue(next);
+      await _store.refreshSnapshots(next.events);
       final saved = await _store.savedIds();
       final snapshots = await _store.savedSnapshots();
       if (!mounted) return;
