@@ -5,18 +5,26 @@ on:
     branches:
       - native-client-preparation
     paths:
-      - "native-client/**"
+      - "native-client/lib/**"
+      - "native-client/test/**"
+      - "native-client/pubspec.yaml"
+      - "native-client/analysis_options.yaml"
+      - "native-client/README.md"
       - ".github/workflows/native-client-checks.yml"
   pull_request:
     branches:
       - main
     paths:
-      - "native-client/**"
+      - "native-client/lib/**"
+      - "native-client/test/**"
+      - "native-client/pubspec.yaml"
+      - "native-client/analysis_options.yaml"
+      - "native-client/README.md"
       - ".github/workflows/native-client-checks.yml"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: eot-native-source-${{ github.ref }}
@@ -24,7 +32,7 @@ concurrency:
 
 jobs:
   analyze-and-test:
-    name: Source scaffolding, analysis and tests (no app packaging)
+    name: Flutter source analysis and tests (no app packaging)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -32,9 +40,6 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-        with:
-          ref: native-client-preparation
-          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Flutter stable
         uses: subosito/flutter-action@v2
@@ -42,22 +47,12 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Generate iOS, macOS and Windows platform project files
-        run: flutter create --platforms=ios,macos,windows --project-name=eot_native --org=in.eventsontrack .
-
-      - name: Remove Flutter's generated placeholder test
-        run: rm -f test/widget_test.dart
-
-      - name: Commit generated platform scaffolding
+      - name: Verify native project scaffolds exist
         working-directory: .
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add native-client/ios native-client/macos native-client/windows native-client/.metadata native-client/pubspec.lock
-          if ! git diff --cached --quiet; then
-            git commit -m "native: generate iOS macOS Windows project scaffolds [skip ci]"
-            git push origin native-client-preparation
-          fi
+          test -f native-client/ios/Runner.xcodeproj/project.pbxproj
+          test -f native-client/macos/Runner.xcodeproj/project.pbxproj
+          test -f native-client/windows/CMakeLists.txt
 
       - name: Resolve Dart dependencies
         run: flutter pub get
@@ -68,6 +63,5 @@ jobs:
       - name: Run native-client unit tests
         run: flutter test
 
-# This workflow only generates source project scaffolds and runs analysis/unit tests.
-# It deliberately does not run flutter build, compile installers, invoke Floot,
-# or consume any EOT native build allowance.
+# This workflow performs source checks only. It does not generate platform projects,
+# run flutter build, compile installers, invoke Floot, or consume any EOT native build allowance.
