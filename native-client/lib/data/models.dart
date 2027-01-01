@@ -118,15 +118,54 @@ class EotAnnouncement {
   };
 }
 
+class EotBanner {
+  const EotBanner({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.imageUrl,
+    required this.linkType,
+    required this.linkUrl,
+    required this.eventId,
+    required this.sortOrder,
+  });
+
+  final String id, title, subtitle, imageUrl, linkType, linkUrl, eventId;
+  final int sortOrder;
+
+  factory EotBanner.fromJson(Map<String, dynamic> json) => EotBanner(
+    id: _clean(json['id']),
+    title: _clean(json['title']),
+    subtitle: _clean(json['subtitle']),
+    imageUrl: _clean(json['image_url']),
+    linkType: _clean(json['link_type']).isEmpty ? 'none' : _clean(json['link_type']).toLowerCase(),
+    linkUrl: _clean(json['link_url']),
+    eventId: _clean(json['event_id']),
+    sortOrder: int.tryParse('${json['sort_order'] ?? ''}') ?? 0,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'subtitle': subtitle,
+    'image_url': imageUrl,
+    'link_type': linkType,
+    'link_url': linkUrl,
+    'event_id': eventId,
+    'sort_order': sortOrder,
+  };
+}
+
 class EotSyncData {
   const EotSyncData({
     required this.events, required this.artists, required this.cities,
-    required this.announcements, required this.generatedAt, required this.changedAt,
+    required this.announcements, required this.banners, required this.generatedAt, required this.changedAt,
   });
   final List<EotEvent> events;
   final List<EotArtist> artists;
   final List<String> cities;
   final List<EotAnnouncement> announcements;
+  final List<EotBanner> banners;
   final DateTime? generatedAt, changedAt;
 
   factory EotSyncData.fromJson(Map<String, dynamic> json) {
@@ -139,6 +178,7 @@ class EotSyncData {
       artists: rows(json['artists']).map(EotArtist.fromJson).where((a) => a.id.isNotEmpty).toList(),
       cities: rows(json['cities']).map((e) => _clean(e['name'])).where((e) => e.isNotEmpty).toList(),
       announcements: rows(json['announcements']).map(EotAnnouncement.fromJson).toList(),
+      banners: rows(json['banners']).map(EotBanner.fromJson).where((banner) => banner.id.isNotEmpty && banner.imageUrl.isNotEmpty).toList()..sort((a, b) => a.sortOrder.compareTo(b.sortOrder)),
       generatedAt: _parseDate(json['generated_at']), changedAt: _parseDate(json['changed_at']),
     );
   }
@@ -148,6 +188,7 @@ class EotSyncData {
     'artists': artists.map((a) => a.toJson()).toList(),
     'cities': cities.map((name) => {'name': name}).toList(),
     'announcements': announcements.map((a) => a.toJson()).toList(),
+    'banners': banners.map((b) => b.toJson()).toList(),
     'generated_at': generatedAt?.toIso8601String(),
     'changed_at': changedAt?.toIso8601String(),
   };
