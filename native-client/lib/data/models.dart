@@ -273,6 +273,12 @@ class EotWeeklyEntry {
     displayName: _clean(json['displayName'] ?? json['display_name']),
     points: int.tryParse('${json['points'] ?? ''}') ?? 0,
   );
+
+  Map<String, dynamic> toJson() => {
+    'rank': rank,
+    'displayName': displayName,
+    'points': points,
+  };
 }
 
 class EotWeeklyLeaderboard {
@@ -283,6 +289,15 @@ class EotWeeklyLeaderboard {
   final String weekStart, weekEnd, status;
   final List<EotWeeklyEntry> leaderboard, winners;
   final DateTime? updatedAt;
+
+  Map<String, dynamic> toJson() => {
+    'weekStart': weekStart,
+    'weekEnd': weekEnd,
+    'status': status,
+    'leaderboard': leaderboard.map((entry) => entry.toJson()).toList(),
+    'winners': winners.map((entry) => entry.toJson()).toList(),
+    'updatedAt': updatedAt?.toIso8601String(),
+  };
 
   factory EotWeeklyLeaderboard.fromJson(Map<String, dynamic> json) {
     List<EotWeeklyEntry> parse(dynamic value) {
