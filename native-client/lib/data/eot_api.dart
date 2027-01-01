@@ -21,13 +21,17 @@ class EotApi {
   void Function(bool connected)? _onConnectionChanged;
 
   Future<Map<String, dynamic>?> _getMap(String path) async {
-    final response = await _client.get(
-      Uri.parse('$baseUrl$path'),
-      headers: const {'Accept': 'application/json', 'Cache-Control': 'no-cache'},
-    ).timeout(const Duration(seconds: 18));
-    if (response.statusCode != 200) return null;
-    final decoded = jsonDecode(response.body);
-    if (decoded is Map<String, dynamic>) return decoded;
+    try {
+      final response = await _client.get(
+        Uri.parse('$baseUrl$path'),
+        headers: const {'Accept': 'application/json', 'Cache-Control': 'no-cache'},
+      ).timeout(const Duration(seconds: 18));
+      if (response.statusCode != 200) return null;
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) return decoded;
+    } catch (_) {
+      // Optional/enriched endpoints must not prevent the core catalogue from loading.
+    }
     return null;
   }
 
