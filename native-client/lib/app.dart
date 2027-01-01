@@ -41,6 +41,7 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
   bool _loading = true, _syncing = false;
   String? _error;
   DateTime? _lastSynced;
+  EotWeeklyLeaderboard? _weeklyLeaderboard;
 
   @override
   void initState() {
@@ -75,7 +76,9 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
       });
     }
     try {
-      final next = await _api.fetchSync();
+      final results = await Future.wait([_api.fetchSync(), _api.fetchWeeklyLeaderboard()]);
+      final next = results[0] as EotSyncData;
+      final leaderboard = results[1] as EotWeeklyLeaderboard?;
       await _store.refreshSnapshots(next.events);
       final saved = await _store.savedIds();
       final snapshots = await _store.savedSnapshots();
@@ -85,6 +88,7 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
         _savedIds = saved;
         _savedSnapshots = snapshots;
         _lastSynced = DateTime.now();
+        _weeklyLeaderboard = leaderboard ?? _weeklyLeaderboard;
         _error = null;
         _loading = false;
       });
@@ -156,7 +160,7 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
         onToggleSaved: _toggleSaved,
       ),
       UpdatesScreen(announcements: data?.announcements ?? const [], onRefresh: _refresh),
-      const ProfileScreen(),
+      ProfileScreen(leaderboard: _weeklyLeaderboard),
     ];
 
     return LayoutBuilder(builder: (context, constraints) {
