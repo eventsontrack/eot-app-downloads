@@ -58,7 +58,7 @@ void main() {
     });
     final api = EotApi(client: client);
 
-    expect(api.fetchSync(), throwsA(isA<EotApiException>()));
+    await expectLater(api.fetchSync(), throwsA(isA<EotApiException>()));
     api.dispose();
   });
 }
