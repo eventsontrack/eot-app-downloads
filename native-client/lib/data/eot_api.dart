@@ -1,0 +1,97 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:http/http.dart' as http;
+import 'package:web_socket_channel/web_socket_channel.dart';
+
+import 'models.dart';
+
+class EotApi {
+  EotApi({http.Client? client}) : _client = client ?? http.Client();
+  static const String baseUrl = 'https://eot-audience-app.eventsontrack-team.workers.dev';
+  final http.Client _client;
+  WebSocketChannel? _channel;
+  StreamSubscription<dynamic>? _socketSubscription;
+  Timer? _retryTimer, _pingTimer;
+  int _retrySeconds = 1;
+  bool _disposed = false, _connecting = false;
+  int? _shard;
+  void Function()? _onInvalidated;
+
+  Future<EotSyncData> fetchSync() async {
+    final response = await _client.get(Uri.parse('$baseUrl/api/app-sync'), headers: const {'Accept': 'application/json'}).timeout(const Duration(seconds: 18));
+    if (response.statusCode != 200) throw EotApiException('EOT sync returned HTTP ${response.statusCode}.');
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map<String, dynamic> || decoded['ok'] != true) throw const EotApiException('EOT returned an unexpected sync response.');
+    return EotSyncData.fromJson(decoded);
+  }
+
+  void watchRealtime(void Function() onInvalidated) {
+    _onInvalidated = onInvalidated;
+    _disposed = false;
+    _connect();
+  }
+
+  void _connect() {
+    if (_disposed || _connecting || _channel != null) return;
+    _connecting = true;
+    _shard ??= Random.secure().nextInt(16);
+    final uri = Uri.parse('$baseUrl/api/realtime?shard=$_shard').replace(scheme: 'wss');
+    try {
+      final channel = WebSocketChannel.connect(uri);
+      _channel = channel;
+      _connecting = false;
+      _retrySeconds = 1;
+      _socketSubscription = channel.stream.listen((message) {
+        if (message is! String) return;
+        try {
+          final decoded = jsonDecode(message);
+          final type = decoded is Map ? decoded['type']?.toString() ?? '' : '';
+          if (const {'events_changed','artists_changed','announcements_changed','cities_changed'}.contains(type)) {
+            _onInvalidated?.call();
+          }
+        } catch (_) {}
+      }, onError: (_) => _scheduleReconnect(), onDone: _scheduleReconnect, cancelOnError: true);
+      _pingTimer?.cancel();
+      _pingTimer = Timer.periodic(const Duration(seconds: 25), (_) {
+        try { _channel?.sink.add('ping'); } catch (_) { _scheduleReconnect(); }
+      });
+    } catch (_) {
+      _connecting = false;
+      _scheduleReconnect();
+    }
+  }
+
+  void _scheduleReconnect() {
+    if (_disposed) return;
+    _pingTimer?.cancel();
+    _pingTimer = null;
+    final old = _channel;
+    _channel = null;
+    _connecting = false;
+    _socketSubscription?.cancel();
+    _socketSubscription = null;
+    old?.sink.close();
+    _retryTimer?.cancel();
+    _retryTimer = Timer(Duration(seconds: _retrySeconds), _connect);
+    _retrySeconds = min(_retrySeconds * 2, 30);
+  }
+
+  void dispose() {
+    _disposed = true;
+    _retryTimer?.cancel();
+    _pingTimer?.cancel();
+    _socketSubscription?.cancel();
+    _channel?.sink.close();
+    _client.close();
+    _channel = null;
+  }
+}
+
+class EotApiException implements Exception {
+  const EotApiException(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}
