@@ -18,6 +18,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: eot-native-source-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   analyze-and-test:
     name: Source scaffolding, analysis and tests (no app packaging)
@@ -49,7 +53,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add native-client/ios native-client/macos native-client/windows native-client/.metadata
+          git add native-client/ios native-client/macos native-client/windows native-client/.metadata native-client/pubspec.lock
           if ! git diff --cached --quiet; then
             git commit -m "native: generate iOS macOS Windows project scaffolds [skip ci]"
             git push origin native-client-preparation
