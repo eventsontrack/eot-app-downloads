@@ -45,6 +45,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   int _archiveTotal = 0;
   int? _nextArchiveOffset;
   String? _archiveError;
+  bool _archiveFromCache = false;
 
   static const _categories = ['All', 'Concerts', 'Festivals', 'DJ Nights', 'Sports', 'Experiences'];
 
@@ -100,6 +101,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         _archivedEvents = reset ? page.events : [..._archivedEvents, ...additions];
         _archiveTotal = page.total;
         _nextArchiveOffset = page.nextOffset;
+        _archiveFromCache = page.isCached;
       });
     } catch (error) {
       if (!mounted) return;
@@ -285,11 +287,17 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             ),
           ]),
           const SizedBox(height: 15),
+          if (_showArchive && _archiveFromCache) ...[
+            const SizedBox(height: 3),
+            _SyncWarning(message: 'Showing the last saved archive snapshot. Reconnect to refresh the archive.'),
+          ],
           if (_showArchive && _archiveError != null) ...[
+            const SizedBox(height: 8),
             _RetryPanel(message: _archiveError!, onRetry: () => _loadArchived(reset: _archivedEvents.isEmpty)),
-          ] else if (_showArchive && _archiveLoading && archivedEvents.isEmpty) ...[
+          ],
+          if (_showArchive && _archiveLoading && archivedEvents.isEmpty) ...[
             const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator(color: EotTheme.purple))),
-          ] else if (_showArchive && archivedEvents.isEmpty) ...[
+          ] else if (_showArchive && archivedEvents.isEmpty && _archiveError == null) ...[
             const _EmptyPanel(message: 'No archived events are available yet. Past events will appear here after EOT archives them.'),
           ] else if (!_showArchive && events.isEmpty && widget.error == null && !widget.loading) ...[
             const _EmptyPanel(message: 'No events match these filters yet. Try another city or category.'),
