@@ -38,7 +38,7 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
   Map<String, EotEvent> _savedSnapshots = {};
   Set<String> _savedIds = {};
   int _tab = 0;
-  bool _loading = true, _syncing = false, _realtimeConnected = false;
+  bool _loading = true, _syncing = false, _realtimeConnected = false, _refreshQueued = false;
   String? _error;
   DateTime? _lastSynced;
   EotWeeklyLeaderboard? _weeklyLeaderboard;
@@ -88,7 +88,10 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
   }
 
   Future<void> _refresh() async {
-    if (_syncing) return;
+    if (_syncing) {
+      _refreshQueued = true;
+      return;
+    }
     _syncing = true;
     if (mounted) {
       setState(() {
@@ -122,7 +125,12 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
       });
     } finally {
       _syncing = false;
+      final shouldRefreshAgain = _refreshQueued;
+      _refreshQueued = false;
       if (mounted) setState(() {});
+      if (shouldRefreshAgain && mounted) {
+        unawaited(Future<void>.microtask(_refresh));
+      }
     }
   }
 
