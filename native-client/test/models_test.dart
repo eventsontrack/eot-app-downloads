@@ -158,6 +158,21 @@ void main() {
     expect(restored.changedAt, original.changedAt);
   });
 
+  test('excludes archived and draft records from the active catalogue', () {
+    final data = EotSyncData.fromJson({
+      'events': [
+        {'id': 'active', 'title': 'Upcoming', 'status': 'published'},
+        {'id': 'past', 'title': 'Past Event', 'status': 'archived'},
+        {'id': 'draft', 'title': 'Unpublished Draft', 'status': 'draft'},
+      ],
+      'artists': [],
+      'cities': [],
+      'announcements': [],
+    });
+
+    expect(data.events.map((event) => event.id), ['active']);
+  });
+
   test('maps app sync catalogue and metadata', () {
     final data = EotSyncData.fromJson({
       'ok': true,
