@@ -153,6 +153,40 @@ class EotSyncData {
   };
 }
 
+class EotArchivedPage {
+  const EotArchivedPage({
+    required this.events,
+    required this.total,
+    required this.limit,
+    required this.offset,
+    required this.nextOffset,
+    required this.generatedAt,
+  });
+
+  final List<EotEvent> events;
+  final int total, limit, offset;
+  final int? nextOffset;
+  final DateTime? generatedAt;
+
+  factory EotArchivedPage.fromJson(Map<String, dynamic> json) {
+    final rawEvents = json['events'];
+    final events = rawEvents is List
+        ? rawEvents.whereType<Map>()
+            .map((row) => EotEvent.fromJson(Map<String, dynamic>.from(row)))
+            .where((event) => event.id.isNotEmpty && event.status == 'archived')
+            .toList()
+        : <EotEvent>[];
+    return EotArchivedPage(
+      events: events,
+      total: int.tryParse('${json['total'] ?? ''}') ?? events.length,
+      limit: int.tryParse('${json['limit'] ?? ''}') ?? events.length,
+      offset: int.tryParse('${json['offset'] ?? ''}') ?? 0,
+      nextOffset: json['nextOffset'] == null ? null : int.tryParse('${json['nextOffset']}'),
+      generatedAt: _parseDate(json['generated_at']),
+    );
+  }
+}
+
 class EotArtistDetail {
   const EotArtistDetail({required this.artist, required this.events});
   final EotArtist artist;
