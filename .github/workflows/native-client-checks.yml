@@ -90,21 +90,25 @@ jobs:
         run: |
           python - <<'PY'
           from pathlib import Path
-          import re
 
-          forbidden = re.compile(
-              r"webview_flutter|flutter_inappwebview|WKWebView|WebView2|WebView\\s*\\(",
-              re.IGNORECASE,
+          forbidden_tokens = (
+              "webview_flutter",
+              "flutter_inappwebview",
+              "WKWebView",
+              "WebView2",
+              "WebView(",
+              "WebView (",
           )
           candidates = [Path("native-client/pubspec.yaml")]
           candidates.extend(Path("native-client/lib").rglob("*.dart"))
           matches = []
           for path in candidates:
               content = path.read_text(encoding="utf-8")
-              if forbidden.search(content):
-                  matches.append(str(path))
+              found = [token for token in forbidden_tokens if token.lower() in content.lower()]
+              if found:
+                  matches.append(f"{path}: {', '.join(found)}")
           if matches:
-              raise SystemExit("Embedded WebView code/dependency detected: " + ", ".join(matches))
+              raise SystemExit("Embedded WebView code/dependency detected: " + "; ".join(matches))
           print("No WebView dependencies or UI classes detected.")
           PY
 
