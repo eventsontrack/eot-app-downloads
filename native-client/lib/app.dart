@@ -182,7 +182,13 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
         snapshots: _savedSnapshots,
         onToggleSaved: _toggleSaved,
       ),
-      UpdatesScreen(announcements: data?.announcements ?? const [], onRefresh: _refresh),
+      UpdatesScreen(
+        announcements: data?.announcements ?? const [],
+        events: data?.events ?? const [],
+        savedIds: _savedIds,
+        onToggleSaved: _toggleSaved,
+        onRefresh: _refresh,
+      ),
       ProfileScreen(leaderboard: _weeklyLeaderboard),
     ];
 
