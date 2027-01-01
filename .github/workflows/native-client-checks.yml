@@ -85,6 +85,29 @@ jobs:
           print("EOT platform identifiers and product labels OK")
           PY
 
+      - name: Enforce no-WebView native UI
+        working-directory: .
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          forbidden = re.compile(
+              r"webview_flutter|flutter_inappwebview|WKWebView|WebView2|WebView\\s*\\(",
+              re.IGNORECASE,
+          )
+          candidates = [Path("native-client/pubspec.yaml")]
+          candidates.extend(Path("native-client/lib").rglob("*.dart"))
+          matches = []
+          for path in candidates:
+              content = path.read_text(encoding="utf-8")
+              if forbidden.search(content):
+                  matches.append(str(path))
+          if matches:
+              raise SystemExit("Embedded WebView code/dependency detected: " + ", ".join(matches))
+          print("No WebView dependencies or UI classes detected.")
+          PY
+
       - name: Resolve Dart dependencies
         run: flutter pub get
 
