@@ -58,14 +58,24 @@ class EotEventCard extends StatelessWidget {
                   height: 132,
                   child: event.posterUrl.isEmpty
                       ? const _PosterFallback()
-                      : Image.network(
-                          event.posterUrl,
-                          fit: BoxFit.cover,
-                          frameBuilder: (context, child, frame, syncLoaded) {
-                            if (syncLoaded || frame != null) return AnimatedOpacity(opacity: 1, duration: const Duration(milliseconds: 250), child: child);
-                            return const _PosterFallback();
-                          },
-                          errorBuilder: (_, __, ___) => const _PosterFallback(),
+                      : Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            const _PosterFallback(),
+                            Image.network(
+                              event.posterUrl,
+                              fit: BoxFit.cover,
+                              frameBuilder: (context, child, frame, syncLoaded) {
+                                final reduceMotion = MediaQuery.of(context).disableAnimations;
+                                return AnimatedOpacity(
+                                  opacity: syncLoaded || frame != null ? 1 : 0,
+                                  duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 240),
+                                  child: child,
+                                );
+                              },
+                              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                            ),
+                          ],
                         ),
                 ),
               ),
