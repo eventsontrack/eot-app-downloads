@@ -50,6 +50,18 @@ class EotApi {
     return EotSyncData.fromJson(merged);
   }
 
+  Future<EotArtistDetail?> fetchArtistDetail(EotArtist artist) async {
+    final key = artist.id.isNotEmpty ? artist.id : artist.slug;
+    if (key.isEmpty) return null;
+    try {
+      final result = await _getMap('/api/artists/${Uri.encodeComponent(key)}');
+      if (result == null || result['artist'] is! Map) return null;
+      return EotArtistDetail.fromJson(result);
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<EotWeeklyLeaderboard?> fetchWeeklyLeaderboard() async {
     try {
       final result = await _getMap('/api/achievements/weekly');
