@@ -137,7 +137,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     final events = _visibleEvents;
     final archivedEvents = _visibleArchivedEvents;
     final displayedEvents = _showArchive ? archivedEvents : events;
-    final tours = groupTours(widget.events);
+    final tours = groupTours(_showArchive ? _archivedEvents : widget.events);
     return RefreshIndicator(
       onRefresh: _refreshCurrent,
       color: EotTheme.purple,
@@ -260,9 +260,12 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               ),
             ),
           ],
-          if (!_showArchive && tours.isNotEmpty) ...[
+          if (tours.isNotEmpty) ...[
             const SizedBox(height: 27),
-            const _SectionHeading(eyebrow: 'ON THE ROAD', title: 'Multi-city tours'),
+            _SectionHeading(
+              eyebrow: _showArchive ? 'ROUTE HISTORY' : 'ON THE ROAD',
+              title: _showArchive ? 'Completed tours' : 'Multi-city tours',
+            ),
             const SizedBox(height: 12),
             for (final tour in tours) _TourCard(tour: tour, savedIds: widget.savedIds, onToggleSaved: widget.onToggleSaved),
           ],
