@@ -9,6 +9,7 @@ class DiscoverScreen extends StatefulWidget {
     super.key,
     required this.events,
     required this.artists,
+    required this.onOpenArtist,
     required this.cities,
     required this.savedIds,
     required this.onToggleSaved,
@@ -18,6 +19,7 @@ class DiscoverScreen extends StatefulWidget {
   });
   final List<EotEvent> events;
   final List<EotArtist> artists;
+  final Future<EotArtistDetail?> Function(EotArtist artist) onOpenArtist;
   final List<String> cities;
   final Set<String> savedIds;
   final Future<void> Function(EotEvent) onToggleSaved;
@@ -58,6 +60,21 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       ].join(' ').toLowerCase();
       return matchesCategory && matchesCity && (q.isEmpty || haystack.contains(q));
     }).toList();
+  }
+
+  void _showArtist(BuildContext context, EotArtist artist) {
+    final future = widget.onOpenArtist(artist);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _ArtistDetailSheet(
+        future: future,
+        fallback: artist,
+        savedIds: widget.savedIds,
+        onToggleSaved: widget.onToggleSaved,
+      ),
+    );
   }
 
   @override
@@ -155,7 +172,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 scrollDirection: Axis.horizontal,
                 itemCount: widget.artists.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 10),
-                itemBuilder: (context, index) => _ArtistMiniCard(artist: widget.artists[index]),
+                itemBuilder: (context, index) => _ArtistMiniCard(
+                  artist: widget.artists[index],
+                  onTap: () => _showArtist(context, widget.artists[index]),
+                ),
               ),
             ),
           ],
@@ -230,24 +250,117 @@ class _SectionHeading extends StatelessWidget {
 }
 
 class _ArtistMiniCard extends StatelessWidget {
-  const _ArtistMiniCard({required this.artist});
+  const _ArtistMiniCard({required this.artist, required this.onTap});
   final EotArtist artist;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        width: 106,
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(color: EotTheme.panel, borderRadius: BorderRadius.circular(16), border: Border.all(color: EotTheme.border)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ClipOval(
+            child: SizedBox(width: 51, height: 51, child: artist.photoUrl.isEmpty
+              ? Container(color: EotTheme.raised, alignment: Alignment.center, child: const Icon(Icons.mic_none_rounded, color: EotTheme.purple))
+              : Image.network(artist.photoUrl, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: EotTheme.raised, alignment: Alignment.center, child: const Icon(Icons.mic_none_rounded, color: EotTheme.purple)))),
+          ),
+          const Spacer(),
+          Row(children: [
+            Expanded(child: Text(artist.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11))),
+            if (artist.verified) const Icon(Icons.verified_rounded, size: 12, color: EotTheme.purple),
+          ]),
+          Text(artist.genre.isEmpty ? (artist.verified ? 'Verified by EOT' : 'Artist') : artist.genre,
+              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: EotTheme.muted, fontSize: 9)),
+        ]),
+      ),
+    ),
+  );
+}
+
+class _ArtistDetailSheet extends StatelessWidget {
+  const _ArtistDetailSheet({
+    required this.future,
+    required this.fallback,
+    required this.savedIds,
+    required this.onToggleSaved,
+  });
+  final Future<EotArtistDetail?> future;
+  final EotArtist fallback;
+  final Set<String> savedIds;
+  final Future<void> Function(EotEvent event) onToggleSaved;
+
   @override
   Widget build(BuildContext context) => Container(
-    width: 106,
-    padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(color: EotTheme.panel, borderRadius: BorderRadius.circular(16), border: Border.all(color: EotTheme.border)),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      ClipOval(
-        child: SizedBox(width: 51, height: 51, child: artist.photoUrl.isEmpty
-          ? Container(color: EotTheme.raised, alignment: Alignment.center, child: const Icon(Icons.mic_none_rounded, color: EotTheme.purple))
-          : Image.network(artist.photoUrl, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: EotTheme.raised, alignment: Alignment.center, child: const Icon(Icons.mic_none_rounded, color: EotTheme.purple)))),
-      ),
-      const Spacer(),
-      Text(artist.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
-      Text(artist.genre.isEmpty ? (artist.verified ? 'Verified by EOT' : 'Artist') : artist.genre,
-          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: EotTheme.muted, fontSize: 9)),
-    ]),
+    constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .9),
+    decoration: const BoxDecoration(
+      color: EotTheme.panel,
+      borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
+      border: Border(top: BorderSide(color: EotTheme.purpleDeep)),
+    ),
+    child: FutureBuilder<EotArtistDetail?>(
+      future: future,
+      builder: (context, snapshot) {
+        final detail = snapshot.data;
+        final artist = detail?.artist ?? fallback;
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(20, 17, 20, 28),
+          children: [
+            Center(child: Container(width: 42, height: 4, decoration: BoxDecoration(color: EotTheme.muted.withOpacity(.45), borderRadius: BorderRadius.circular(4)))),
+            const SizedBox(height: 20),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              ClipOval(
+                child: SizedBox(width: 78, height: 78, child: artist.photoUrl.isEmpty
+                  ? Container(color: EotTheme.raised, alignment: Alignment.center, child: const Icon(Icons.mic_none_rounded, color: EotTheme.purple, size: 32))
+                  : Image.network(artist.photoUrl, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: EotTheme.raised, alignment: Alignment.center, child: const Icon(Icons.mic_none_rounded, color: EotTheme.purple, size: 32)))),
+              ),
+              const SizedBox(width: 14),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Expanded(child: Text(artist.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800))),
+                  if (artist.verified) const Icon(Icons.verified_rounded, color: EotTheme.purple),
+                ]),
+                if (artist.genre.isNotEmpty) Text(artist.genre, style: const TextStyle(color: EotTheme.purple, fontSize: 12)),
+                if (artist.verified) const Text('Verified by EOT', style: TextStyle(color: EotTheme.muted, fontSize: 10)),
+              ])),
+            ]),
+            if (artist.bio.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Text(artist.bio, style: const TextStyle(color: EotTheme.silver, fontSize: 12, height: 1.55)),
+            ],
+            if (snapshot.connectionState == ConnectionState.waiting) ...[
+              const SizedBox(height: 20),
+              const Center(child: CircularProgressIndicator(color: EotTheme.purple)),
+            ],
+            if (snapshot.hasError || (snapshot.connectionState == ConnectionState.done && detail == null))
+              const Padding(
+                padding: EdgeInsets.only(top: 14),
+                child: Text('Artist details could not be refreshed. The saved catalogue information is shown instead.', style: TextStyle(color: EotTheme.muted, fontSize: 11)),
+              ),
+            if (detail != null) ...[
+              const SizedBox(height: 20),
+              Row(children: [
+                const Expanded(child: Text('Linked upcoming events', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
+                Text('${detail.events.length}', style: const TextStyle(color: EotTheme.purple, fontSize: 11)),
+              ]),
+              const SizedBox(height: 10),
+              if (detail.events.isEmpty)
+                const Text('No published upcoming events linked to this artist.', style: TextStyle(color: EotTheme.muted, fontSize: 11)),
+              for (final event in detail.events)
+                EotEventCard(
+                  event: event,
+                  isSaved: savedIds.contains(event.id),
+                  onToggleSaved: () => onToggleSaved(event),
+                ),
+            ],
+          ],
+        );
+      },
+    ),
   );
 }
 
