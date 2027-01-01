@@ -13,6 +13,7 @@ class CachedEotCatalogue {
 
 class NativeStore {
   static const _savedIdsKey = 'eot.saved.event.ids.v1';
+  static const _followedArtistIdsKey = 'eot.followed.artist.ids.v1';
   static const _savedSnapshotsKey = 'eot.saved.event.snapshots.v1';
   static const _catalogueKey = 'eot.catalogue.snapshot.gzip.v1';
   static const _archiveKey = 'eot.archive.snapshot.gzip.v1';
@@ -20,6 +21,24 @@ class NativeStore {
   Future<Set<String>> savedIds() async {
     final prefs = await SharedPreferences.getInstance();
     return (prefs.getStringList(_savedIdsKey) ?? const <String>[]).toSet();
+  }
+
+  Future<Set<String>> followedArtistIds() async {
+    final prefs = await SharedPreferences.getInstance();
+    return (prefs.getStringList(_followedArtistIdsKey) ?? const <String>[]).toSet();
+  }
+
+  Future<void> setArtistFollowed(String artistId, bool followed) async {
+    final id = artistId.trim();
+    if (id.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    final ids = (prefs.getStringList(_followedArtistIdsKey) ?? <String>[]).toSet();
+    if (followed) {
+      ids.add(id);
+    } else {
+      ids.remove(id);
+    }
+    await prefs.setStringList(_followedArtistIdsKey, ids.toList()..sort());
   }
 
   Future<Map<String, EotEvent>> savedSnapshots() async {
