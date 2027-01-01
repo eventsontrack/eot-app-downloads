@@ -112,6 +112,32 @@ jobs:
           print("No WebView dependencies or UI classes detected.")
           PY
 
+      - name: Smoke-test the live EOT archive API
+        working-directory: .
+        run: |
+          python - <<'PY'
+          import json
+          import urllib.request
+
+          url = "https://eot-audience-app.eventsontrack-team.workers.dev/api/events/archive?limit=3&offset=0"
+          request = urllib.request.Request(url, headers={"Accept": "application/json", "Cache-Control": "no-cache"})
+          with urllib.request.urlopen(request, timeout=25) as response:
+              assert response.status == 200, f"Unexpected HTTP status: {response.status}"
+              data = json.load(response)
+
+          assert data.get("ok") is True, f"Archive API did not return ok=true: {data}"
+          assert isinstance(data.get("events"), list), "Archive API events must be a list"
+          assert isinstance(data.get("total"), int), "Archive API total must be an integer"
+          assert data.get("limit") == 3, "Archive API must honour the requested page size"
+          for event in data["events"]:
+              assert event.get("status") == "archived", f"Non-archived record leaked into public archive: {event.get('id')}"
+              assert event.get("id") and event.get("title"), "Archive record is missing its stable ID or title"
+              assert isinstance(event.get("artists"), list), "Archive record is missing its normalized artists list"
+              assert isinstance(event.get("tags"), list), "Archive record is missing its normalized tour/event tags"
+
+          print(f"Live archive API OK: {len(data['events'])} records in this page; {data['total']} archived in total.")
+          PY
+
       - name: Resolve Dart dependencies
         run: flutter pub get
 
