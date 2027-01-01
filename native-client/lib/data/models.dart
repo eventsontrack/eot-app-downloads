@@ -152,6 +152,27 @@ class EotSyncData {
   };
 }
 
+class EotArtistDetail {
+  const EotArtistDetail({required this.artist, required this.events});
+  final EotArtist artist;
+  final List<EotEvent> events;
+
+  factory EotArtistDetail.fromJson(Map<String, dynamic> json) {
+    final rawArtist = json['artist'];
+    final artist = rawArtist is Map
+        ? EotArtist.fromJson(Map<String, dynamic>.from(rawArtist))
+        : EotArtist.fromJson(const {});
+    final rawEvents = json['events'];
+    final events = rawEvents is List
+        ? rawEvents.whereType<Map>()
+            .map((row) => EotEvent.fromJson(Map<String, dynamic>.from(row)))
+            .where((event) => event.id.isNotEmpty)
+            .toList()
+        : <EotEvent>[];
+    return EotArtistDetail(artist: artist, events: events);
+  }
+}
+
 class EotWeeklyEntry {
   const EotWeeklyEntry({required this.rank, required this.displayName, required this.points});
   final int rank, points;
