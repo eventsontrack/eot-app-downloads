@@ -18,6 +18,7 @@ class EotApi {
   bool _disposed = false, _connecting = false;
   int? _shard;
   void Function()? _onInvalidated;
+  void Function(bool connected)? _onConnectionChanged;
 
   Future<Map<String, dynamic>?> _getMap(String path) async {
     final response = await _client.get(
@@ -72,8 +73,12 @@ class EotApi {
     }
   }
 
-  void watchRealtime(void Function() onInvalidated) {
+  void watchRealtime(
+    void Function() onInvalidated, {
+    void Function(bool connected)? onConnectionChanged,
+  }) {
     _onInvalidated = onInvalidated;
+    _onConnectionChanged = onConnectionChanged;
     _disposed = false;
     _connect();
   }
@@ -87,7 +92,12 @@ class EotApi {
       final channel = WebSocketChannel.connect(uri);
       _channel = channel;
       _connecting = false;
-      _retrySeconds = 1;
+      channel.ready.then((_) {
+        if (!_disposed && identical(_channel, channel)) {
+          _retrySeconds = 1;
+          _onConnectionChanged?.call(true);
+        }
+      }).catchError((_) => _scheduleReconnect());
       _socketSubscription = channel.stream.listen((message) {
         if (message is! String) return;
         try {
@@ -104,12 +114,14 @@ class EotApi {
       });
     } catch (_) {
       _connecting = false;
+      _onConnectionChanged?.call(false);
       _scheduleReconnect();
     }
   }
 
   void _scheduleReconnect() {
     if (_disposed) return;
+    _onConnectionChanged?.call(false);
     _pingTimer?.cancel();
     _pingTimer = null;
     final old = _channel;
@@ -129,6 +141,7 @@ class EotApi {
     _pingTimer?.cancel();
     _socketSubscription?.cancel();
     _channel?.sink.close();
+    _onConnectionChanged?.call(false);
     _client.close();
     _channel = null;
   }
