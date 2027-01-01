@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../data/models.dart';
 import '../ui/theme.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, required this.leaderboard});
+  final EotWeeklyLeaderboard? leaderboard;
 
   @override
   Widget build(BuildContext context) => ListView(
@@ -29,15 +31,18 @@ class ProfileScreen extends StatelessWidget {
           Text('Secure sign-in and personal profile sync are being prepared for the standalone apps.', style: TextStyle(color: EotTheme.muted, fontSize: 12, height: 1.5)),
           SizedBox(height: 10),
           _StatusLine(label: 'Events and artists', status: 'Live from EOT cloud', ready: true),
-          _StatusLine(label: 'Account and personal points', status: 'Secure sign-in API required', ready: false),
+          _StatusLine(label: 'Public weekly leaderboard', status: 'Live from EOT cloud', ready: true),
+          _StatusLine(label: 'Personal profile and points', status: 'Secure sign-in API required', ready: false),
           _StatusLine(label: 'Saved events', status: 'Stored on this device for now', ready: false),
         ]),
       ),
       const SizedBox(height: 16),
+      _WeeklyLeaderboardCard(data: leaderboard),
+      const SizedBox(height: 10),
       const _ProfileInfoCard(
         icon: Icons.emoji_events_outlined,
-        title: 'Achievements',
-        body: 'Weekly public leaderboard data can be read from EOT. Personal points and private achievements will only be shown after secure account authentication is connected.',
+        title: 'Personal achievements',
+        body: 'Your private points, earned badges and personal achievement settings will appear after secure EOT account authentication is connected. Public weekly results above already come from the live EOT service.',
       ),
       const SizedBox(height: 10),
       const _ProfileInfoCard(
@@ -53,6 +58,57 @@ class ProfileScreen extends StatelessWidget {
       ),
     ],
   );
+}
+
+class _WeeklyLeaderboardCard extends StatelessWidget {
+  const _WeeklyLeaderboardCard({required this.data});
+  final EotWeeklyLeaderboard? data;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = data?.leaderboard ?? const <EotWeeklyEntry>[];
+    final winners = data?.winners ?? const <EotWeeklyEntry>[];
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: EotTheme.panel,
+        border: Border.all(color: EotTheme.border),
+        borderRadius: BorderRadius.circular(17),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.emoji_events_outlined, color: EotTheme.purple, size: 20),
+          const SizedBox(width: 8),
+          const Expanded(child: Text('Weekly EOT leaderboard', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800))),
+          if (data != null) Text(data!.weekStart, style: const TextStyle(color: EotTheme.muted, fontSize: 9)),
+        ]),
+        const SizedBox(height: 10),
+        if (rows.isEmpty && winners.isEmpty)
+          const Text('No public leaderboard entries for this week yet.', style: TextStyle(color: EotTheme.muted, fontSize: 11))
+        else ...[
+          for (final row in (winners.isNotEmpty ? winners : rows).take(10))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(children: [
+                Container(
+                  width: 25, height: 25, alignment: Alignment.center,
+                  decoration: BoxDecoration(color: row.rank == 1 ? EotTheme.purple.withOpacity(.20) : EotTheme.raised, borderRadius: BorderRadius.circular(8)),
+                  child: Text('${row.rank}', style: const TextStyle(color: EotTheme.purple, fontWeight: FontWeight.w900, fontSize: 10)),
+                ),
+                const SizedBox(width: 9),
+                Expanded(child: Text(row.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700))),
+                Text('${row.points} pts', style: const TextStyle(fontSize: 10, color: EotTheme.muted, fontWeight: FontWeight.w700)),
+              ]),
+            ),
+        ],
+        if (data?.updatedAt != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 7),
+            child: Text('Updated ${_dateTime(data!.updatedAt!)}', style: const TextStyle(color: EotTheme.muted, fontSize: 9)),
+          ),
+      ]),
+    );
+  }
 }
 
 class _StatusLine extends StatelessWidget {
@@ -90,3 +146,5 @@ class _ProfileInfoCard extends StatelessWidget {
     ]),
   );
 }
+
+String _dateTime(DateTime date) => '${date.day} ${const ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][date.month - 1]} · ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
