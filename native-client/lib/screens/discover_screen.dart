@@ -311,7 +311,7 @@ class _ArtistDetailSheet extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.fromLTRB(20, 17, 20, 28),
           children: [
-            Center(child: Container(width: 42, height: 4, decoration: BoxDecoration(color: EotTheme.muted.withOpacity(.45), borderRadius: BorderRadius.circular(4)))),
+            Center(child: Container(width: 42, height: 4, decoration: BoxDecoration(color: EotTheme.muted.withValues(alpha: .45), borderRadius: BorderRadius.circular(4)))),
             const SizedBox(height: 20),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               ClipOval(
