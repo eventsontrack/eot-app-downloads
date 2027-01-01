@@ -142,6 +142,15 @@ void main() {
         'event_id': 'cache-event',
         'created_at': '2027-01-01T10:00:00Z',
       }],
+      'banners': [{
+        'id': 'banner-1',
+        'title': 'EOT spotlight',
+        'subtitle': 'Live events',
+        'image_url': 'https://images.example/banner.jpg',
+        'link_type': 'event',
+        'event_id': 'cache-event',
+        'sort_order': 2,
+      }],
     });
 
     final restored = EotSyncData.fromJson(original.toJson());
@@ -154,6 +163,9 @@ void main() {
     expect(restored.cities, ['Guwahati']);
     expect(restored.announcements.single.message, 'Saved to local cache');
     expect(restored.announcements.single.eventId, 'cache-event');
+    expect(restored.banners.single.id, 'banner-1');
+    expect(restored.banners.single.eventId, 'cache-event');
+    expect(restored.banners.single.imageUrl, 'https://images.example/banner.jpg');
     expect(restored.generatedAt, original.generatedAt);
     expect(restored.changedAt, original.changedAt);
   });
