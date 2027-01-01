@@ -135,7 +135,7 @@ class EotSyncData {
       return value.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
     }
     return EotSyncData(
-      events: rows(json['events']).map(EotEvent.fromJson).where((e) => e.id.isNotEmpty).toList(),
+      events: rows(json['events']).map(EotEvent.fromJson).where((e) => e.id.isNotEmpty && e.status == 'published').toList(),
       artists: rows(json['artists']).map(EotArtist.fromJson).where((a) => a.id.isNotEmpty).toList(),
       cities: rows(json['cities']).map((e) => _clean(e['name'])).where((e) => e.isNotEmpty).toList(),
       announcements: rows(json['announcements']).map(EotAnnouncement.fromJson).toList(),
