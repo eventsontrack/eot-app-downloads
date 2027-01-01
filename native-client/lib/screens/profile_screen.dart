@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../data/models.dart';
 import '../ui/theme.dart';
+import '../widgets/content_frame.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key, required this.leaderboard});
   final EotWeeklyLeaderboard? leaderboard;
 
   @override
-  Widget build(BuildContext context) => ListView(
+  Widget build(BuildContext context) => EotContentFrame(child: ListView(
     key: const PageStorageKey('profile-list'),
     padding: const EdgeInsets.fromLTRB(20, 26, 20, 30),
     children: [
@@ -57,7 +58,7 @@ class ProfileScreen extends StatelessWidget {
         body: 'This interface is built with Flutter widgets, not a website embedded in a browser view.',
       ),
     ],
-  );
+  ));
 }
 
 class _WeeklyLeaderboardCard extends StatelessWidget {
