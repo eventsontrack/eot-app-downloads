@@ -16,6 +16,7 @@ class DiscoverScreen extends StatefulWidget {
     required this.savedIds,
     required this.onToggleSaved,
     required this.onRefresh,
+    required this.onLoadArchived,
     required this.loading,
     required this.error,
   });
@@ -26,6 +27,7 @@ class DiscoverScreen extends StatefulWidget {
   final Set<String> savedIds;
   final Future<void> Function(EotEvent) onToggleSaved;
   final Future<void> Function() onRefresh;
+  final Future<EotArchivedPage> Function(int offset) onLoadArchived;
   final bool loading;
   final String? error;
 
@@ -37,6 +39,12 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   final _search = TextEditingController();
   String _category = 'All';
   String _city = 'All cities';
+  bool _showArchive = false;
+  bool _archiveLoading = false;
+  List<EotEvent> _archivedEvents = [];
+  int _archiveTotal = 0;
+  int? _nextArchiveOffset;
+  String? _archiveError;
 
   static const _categories = ['All', 'Concerts', 'Festivals', 'DJ Nights', 'Sports', 'Experiences'];
 
@@ -46,9 +54,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     super.dispose();
   }
 
-  List<EotEvent> get _visibleEvents {
+  List<EotEvent> _filterEvents(List<EotEvent> source) {
     final q = _search.text.trim().toLowerCase();
-    return widget.events.where((event) {
+    return source.where((event) {
       final category = event.category.toLowerCase();
       final matchesCategory = _category == 'All' ||
           (_category == 'Concerts' && category.contains('concert')) ||
@@ -62,6 +70,51 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       ].join(' ').toLowerCase();
       return matchesCategory && matchesCity && (q.isEmpty || haystack.contains(q));
     }).toList();
+  }
+
+  List<EotEvent> get _visibleEvents => _filterEvents(widget.events);
+  List<EotEvent> get _visibleArchivedEvents => _filterEvents(_archivedEvents);
+
+  Future<void> _refreshCurrent() async {
+    if (_showArchive) {
+      await _loadArchived(reset: true);
+    } else {
+      await widget.onRefresh();
+    }
+  }
+
+  Future<void> _loadArchived({bool reset = false}) async {
+    if (_archiveLoading) return;
+    if (!reset && _nextArchiveOffset == null && _archivedEvents.isNotEmpty) return;
+    final offset = reset ? 0 : (_nextArchiveOffset ?? 0);
+    setState(() {
+      _archiveLoading = true;
+      _archiveError = null;
+    });
+    try {
+      final page = await widget.onLoadArchived(offset);
+      if (!mounted) return;
+      setState(() {
+        final existing = reset ? <String>{} : _archivedEvents.map((e) => e.id).toSet();
+        final additions = page.events.where((event) => !existing.contains(event.id));
+        _archivedEvents = reset ? page.events : [..._archivedEvents, ...additions];
+        _archiveTotal = page.total;
+        _nextArchiveOffset = page.nextOffset;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _archiveError = error.toString());
+    } finally {
+      if (mounted) setState(() => _archiveLoading = false);
+    }
+  }
+
+  void _selectArchive(bool showArchive) {
+    if (_showArchive == showArchive) return;
+    setState(() => _showArchive = showArchive);
+    if (showArchive && _archivedEvents.isEmpty) {
+      _loadArchived(reset: true);
+    }
   }
 
   void _showArtist(BuildContext context, EotArtist artist) {
@@ -82,9 +135,11 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   @override
   Widget build(BuildContext context) {
     final events = _visibleEvents;
+    final archivedEvents = _visibleArchivedEvents;
+    final displayedEvents = _showArchive ? archivedEvents : events;
     final tours = groupTours(widget.events);
     return RefreshIndicator(
-      onRefresh: widget.onRefresh,
+      onRefresh: _refreshCurrent,
       color: EotTheme.purple,
       backgroundColor: EotTheme.panel,
       child: EotContentFrame(child: ListView(
@@ -129,6 +184,30 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             return Column(children: [search, const SizedBox(height: 10), city]);
           }),
           const SizedBox(height: 13),
+          Row(children: [
+            ChoiceChip(
+              label: const Text('Upcoming'),
+              selected: !_showArchive,
+              showCheckmark: false,
+              onSelected: (_) => _selectArchive(false),
+              selectedColor: EotTheme.purple,
+              backgroundColor: EotTheme.panel,
+              side: BorderSide(color: !_showArchive ? EotTheme.purple : EotTheme.border),
+              labelStyle: TextStyle(color: !_showArchive ? EotTheme.ink : EotTheme.silver, fontSize: 11, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(width: 8),
+            ChoiceChip(
+              label: const Text('Past events'),
+              selected: _showArchive,
+              showCheckmark: false,
+              onSelected: (_) => _selectArchive(true),
+              selectedColor: EotTheme.purple,
+              backgroundColor: EotTheme.panel,
+              side: BorderSide(color: _showArchive ? EotTheme.purple : EotTheme.border),
+              labelStyle: TextStyle(color: _showArchive ? EotTheme.ink : EotTheme.silver, fontSize: 11, fontWeight: FontWeight.w800),
+            ),
+          ]),
+          const SizedBox(height: 9),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(children: [
@@ -164,7 +243,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             const SizedBox(height: 26),
             const Center(child: CircularProgressIndicator(color: EotTheme.purple)),
           ],
-          if (widget.artists.isNotEmpty) ...[
+          if (!_showArchive && widget.artists.isNotEmpty) ...[
             const SizedBox(height: 26),
             const _SectionHeading(eyebrow: 'MEET THE MUSIC', title: 'Artists to follow'),
             const SizedBox(height: 12),
@@ -181,7 +260,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               ),
             ),
           ],
-          if (tours.isNotEmpty) ...[
+          if (!_showArchive && tours.isNotEmpty) ...[
             const SizedBox(height: 27),
             const _SectionHeading(eyebrow: 'ON THE ROAD', title: 'Multi-city tours'),
             const SizedBox(height: 12),
@@ -189,25 +268,48 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           ],
           const SizedBox(height: 29),
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            const Expanded(child: _SectionHeading(eyebrow: 'ON THE RADAR', title: 'Upcoming events')),
+            Expanded(child: _SectionHeading(
+              eyebrow: _showArchive ? 'FROM THE ARCHIVE' : 'ON THE RADAR',
+              title: _showArchive ? 'Past events' : 'Upcoming events',
+            )),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               decoration: BoxDecoration(border: Border.all(color: EotTheme.border), borderRadius: BorderRadius.circular(30)),
-              child: Text('${events.length} FOUND', style: const TextStyle(color: EotTheme.muted, fontSize: 9, letterSpacing: 1.3, fontWeight: FontWeight.w800)),
+              child: Text(
+                _showArchive ? '$_archiveTotal ARCHIVED' : '${events.length} FOUND',
+                style: const TextStyle(color: EotTheme.muted, fontSize: 9, letterSpacing: 1.1, fontWeight: FontWeight.w800),
+              ),
             ),
           ]),
           const SizedBox(height: 15),
-          if (events.isEmpty && widget.error == null && !widget.loading)
-            const _EmptyPanel(message: 'No events match these filters yet. Try another city or category.')
-          else
-            for (final event in events)
+          if (_showArchive && _archiveError != null) ...[
+            _RetryPanel(message: _archiveError!, onRetry: () => _loadArchived(reset: _archivedEvents.isEmpty)),
+          ] else if (_showArchive && _archiveLoading && archivedEvents.isEmpty) ...[
+            const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator(color: EotTheme.purple))),
+          ] else if (_showArchive && archivedEvents.isEmpty) ...[
+            const _EmptyPanel(message: 'No archived events are available yet. Past events will appear here after EOT archives them.'),
+          ] else if (!_showArchive && events.isEmpty && widget.error == null && !widget.loading) ...[
+            const _EmptyPanel(message: 'No events match these filters yet. Try another city or category.'),
+          ] else
+            for (final event in displayedEvents)
               EotEventCard(
                 key: ValueKey(event.id),
                 event: event,
                 isSaved: widget.savedIds.contains(event.id),
+                isArchivedRecord: _showArchive,
                 onToggleSaved: () => widget.onToggleSaved(event),
               ),
-          if (widget.loading && widget.events.isNotEmpty)
+          if (_showArchive && _archiveLoading && archivedEvents.isNotEmpty)
+            const Padding(padding: EdgeInsets.all(12), child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: EotTheme.purple)))),
+          if (_showArchive && !_archiveLoading && _nextArchiveOffset != null)
+            Center(
+              child: OutlinedButton.icon(
+                onPressed: () => _loadArchived(),
+                icon: const Icon(Icons.expand_more_rounded),
+                label: const Text('Load more past events'),
+              ),
+            ),
+          if (!_showArchive && widget.loading && widget.events.isNotEmpty)
             const Padding(padding: EdgeInsets.all(12), child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: EotTheme.purple)))),
         ],
       )),
