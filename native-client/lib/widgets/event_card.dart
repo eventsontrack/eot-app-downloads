@@ -12,11 +12,13 @@ class EotEventCard extends StatelessWidget {
     required this.isSaved,
     required this.onToggleSaved,
     this.archivedSnapshot = false,
+    this.isArchivedRecord = false,
   });
 
   final EotEvent event;
   final bool isSaved;
   final bool archivedSnapshot;
+  final bool isArchivedRecord;
   final VoidCallback onToggleSaved;
 
   @override
@@ -44,6 +46,7 @@ class EotEventCard extends StatelessWidget {
             event: event,
             isSaved: isSaved,
             onToggleSaved: onToggleSaved,
+            isArchivedRecord: isArchivedRecord,
           ),
         ),
         child: Padding(
@@ -100,7 +103,7 @@ class EotEventCard extends StatelessWidget {
                     if (event.city.isNotEmpty) _InfoLine(icon: Icons.location_on_outlined, text: [event.city, event.venue].where((v) => v.isNotEmpty).join(' · ')),
                     const SizedBox(height: 8),
                     Row(children: [
-                      Expanded(child: Text(archivedSnapshot ? 'Not in upcoming feed' : (event.ticketPartner.isNotEmpty ? event.ticketPartner : 'Explore event'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: archivedSnapshot ? EotTheme.muted : const Color(0xFFC7B2E3), fontSize: 10, fontWeight: FontWeight.w600))),
+                      Expanded(child: Text(isArchivedRecord ? 'PAST EVENT · ARCHIVED' : archivedSnapshot ? 'Not in upcoming feed' : (event.ticketPartner.isNotEmpty ? event.ticketPartner : 'Explore event'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: isArchivedRecord || archivedSnapshot ? EotTheme.muted : const Color(0xFFC7B2E3), fontSize: 10, fontWeight: FontWeight.w600))),
                       IconButton(
                         visualDensity: VisualDensity.compact,
                         tooltip: isSaved ? 'Remove from Saved' : 'Save event',
@@ -125,10 +128,12 @@ class EotEventDetailSheet extends StatefulWidget {
     required this.event,
     required this.isSaved,
     required this.onToggleSaved,
+    this.isArchivedRecord = false,
   });
 
   final EotEvent event;
   final bool isSaved;
+  final bool isArchivedRecord;
   final VoidCallback onToggleSaved;
 
   @override
@@ -179,6 +184,14 @@ class _EotEventDetailSheetState extends State<EotEventDetailSheet> {
           Text(event.category.toUpperCase(), style: const TextStyle(color: EotTheme.purple, fontWeight: FontWeight.w800, letterSpacing: 1.5, fontSize: 10)),
           const SizedBox(height: 7),
           Text(event.title, style: const TextStyle(fontSize: 25, height: 1.12, fontWeight: FontWeight.w800)),
+          if (widget.isArchivedRecord) ...[
+            const SizedBox(height: 9),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(color: EotTheme.raised, borderRadius: BorderRadius.circular(20), border: Border.all(color: EotTheme.border)),
+              child: const Text('ARCHIVED EVENT', style: TextStyle(color: EotTheme.purple, fontSize: 9, letterSpacing: 1.1, fontWeight: FontWeight.w900)),
+            ),
+          ],
           if (event.artists.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 7), child: Text(event.artists.join(' · '), style: const TextStyle(color: Color(0xFFD0B6FF), fontSize: 13))),
           const SizedBox(height: 15),
           _DetailRow(Icons.calendar_month_outlined, _dateRange(event.eventDate, event.endDate)),
