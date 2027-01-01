@@ -40,6 +40,17 @@ void main() {
         'created_at': '2027-01-01T10:00:00Z',
       },
     ],
+    'banners': [
+      {
+        'id': 'banner-1',
+        'title': 'EOT spotlight',
+        'subtitle': 'Live experiences',
+        'image_url': 'https://images.example/eot-banner.jpg',
+        'link_type': 'event',
+        'event_id': 'eot-event-1',
+        'sort_order': 1,
+      },
+    ],
   });
 
   test('saved event IDs and snapshots persist, update and remove together', () async {
@@ -73,7 +84,58 @@ void main() {
     expect(cached.data.artists.single.verified, isTrue);
     expect(cached.data.cities, ['Guwahati']);
     expect(cached.data.announcements.single.eventId, 'eot-event-1');
+    expect(cached.data.banners.single.id, 'banner-1');
+    expect(cached.data.banners.single.eventId, 'eot-event-1');
     expect(cached.cachedAt, isA<DateTime>());
+  });
+
+  test('followed artist IDs persist and can be removed', () async {
+    final store = NativeStore();
+    await store.setArtistFollowed('artist-1', true);
+    await store.setArtistFollowed('artist-2', true);
+    expect(await store.followedArtistIds(), {'artist-1', 'artist-2'});
+
+    await store.setArtistFollowed('artist-1', false);
+    expect(await store.followedArtistIds(), {'artist-2'});
+    await store.setArtistFollowed('  ', true);
+    expect(await store.followedArtistIds(), {'artist-2'});
+  });
+
+  test('archived history pages merge into one compressed offline snapshot', () async {
+    final store = NativeStore();
+    EotEvent archived(String id, String title, String date) => EotEvent.fromJson({
+      'id': id,
+      'title': title,
+      'event_date': date,
+      'status': 'archived',
+      'tags': ['eot_tour_id:history-tour', 'eot_tour_name:History Tour'],
+      'artists': ['Artist One', 'Artist Two'],
+    });
+
+    await store.saveArchivedPage(EotArchivedPage(
+      events: [archived('past-1', 'Past One', '2026-12-10')],
+      total: 2,
+      limit: 1,
+      offset: 0,
+      nextOffset: 1,
+      generatedAt: DateTime.utc(2027, 1, 1),
+    ));
+    await store.saveArchivedPage(EotArchivedPage(
+      events: [archived('past-2', 'Past Two', '2026-11-10')],
+      total: 2,
+      limit: 1,
+      offset: 1,
+      nextOffset: null,
+      generatedAt: DateTime.utc(2027, 1, 1),
+    ));
+
+    final cached = await store.cachedArchivedPage();
+    expect(cached, isNotNull);
+    expect(cached!.events.map((event) => event.id), ['past-1', 'past-2']);
+    expect(cached.events.every((event) => event.status == 'archived'), isTrue);
+    expect(cached.events.every((event) => event.tourId == 'history-tour'), isTrue);
+    expect(cached.isCached, isTrue);
+    expect(cached.nextOffset, isNull);
   });
 
   test('corrupt catalogue cache is ignored safely', () async {
