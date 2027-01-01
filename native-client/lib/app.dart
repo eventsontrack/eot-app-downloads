@@ -55,9 +55,25 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
   }
 
   Future<void> _bootstrap() async {
-    final saved = await _store.savedIds();
-    final snapshots = await _store.savedSnapshots();
-    if (mounted) setState(() { _savedIds = saved; _savedSnapshots = snapshots; });
+    final results = await Future.wait([
+      _store.savedIds(),
+      _store.savedSnapshots(),
+      _store.cachedCatalogue(),
+    ]);
+    final saved = results[0] as Set<String>;
+    final snapshots = results[1] as Map<String, EotEvent>;
+    final cached = results[2] as CachedEotCatalogue?;
+    if (mounted) {
+      setState(() {
+        _savedIds = saved;
+        _savedSnapshots = snapshots;
+        if (cached != null) {
+          _data = cached.data;
+          _lastSynced = cached.cachedAt;
+          _loading = false;
+        }
+      });
+    }
     await _refresh();
   }
 
@@ -79,7 +95,7 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
       final results = await Future.wait([_api.fetchSync(), _api.fetchWeeklyLeaderboard()]);
       final next = results[0] as EotSyncData;
       final leaderboard = results[1] as EotWeeklyLeaderboard?;
-      await _store.refreshSnapshots(next.events);
+      await _store.saveCatalogue(next);\n      await _store.refreshSnapshots(next.events);
       final saved = await _store.savedIds();
       final snapshots = await _store.savedSnapshots();
       if (!mounted) return;
@@ -170,7 +186,7 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
         body: SafeArea(
           child: Column(
             children: [
-              _TopBar(lastSynced: _lastSynced, syncing: _syncing, onRefresh: _refresh),
+              _TopBar(lastSynced: _lastSynced, syncing: _syncing, offline: _error != null && data != null, onRefresh: _refresh),
               Expanded(
                 child: Row(
                   children: [
@@ -228,7 +244,7 @@ class _TopBar extends StatelessWidget {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Container(width: 7, height: 7, decoration: const BoxDecoration(color: Color(0xFFB995FF), shape: BoxShape.circle)),
               const SizedBox(width: 6),
-              Text(syncing ? 'SYNCING' : 'LIVE', style: const TextStyle(color: EotTheme.purple, fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
+              Text(syncing ? 'SYNCING' : offline ? 'OFFLINE' : 'LIVE', style: TextStyle(color: offline ? EotTheme.muted : EotTheme.purple, fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
             ]),
           ),
           const SizedBox(width: 8),
