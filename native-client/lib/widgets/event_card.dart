@@ -166,8 +166,19 @@ class EotEventDetailSheet extends StatelessWidget {
           if (event.startTime.isNotEmpty) _DetailRow(Icons.schedule_rounded, event.startTime),
           if (event.venue.isNotEmpty) _DetailRow(Icons.location_on_outlined, [event.venue, event.city, event.state].where((v) => v.isNotEmpty).join(', ')),
           if (event.address.isNotEmpty) _DetailRow(Icons.map_outlined, event.address),
-          if (event.organizer.isNotEmpty) _DetailRow(Icons.business_outlined, 'Organiser: ${event.organizer}'),
-          if (event.ticketPartner.isNotEmpty) _DetailRow(Icons.confirmation_number_outlined, 'Tickets: ${event.ticketPartner}'),
+          if (event.organizer.isNotEmpty)
+            _DetailRow(
+              Icons.business_outlined,
+              'Organiser: ${event.organizer}${event.organizerVerified ? ' · Verified by EOT' : ''}',
+            ),
+          if (event.ticketPartner.isNotEmpty)
+            _DetailRow(
+              Icons.confirmation_number_outlined,
+              'Tickets: ${event.ticketPartner}${event.ticketPartnerVerified ? ' · Verified by EOT' : ''}',
+            ),
+          if (event.ageLimit.isNotEmpty) _DetailRow(Icons.verified_user_outlined, 'Age limit: ${event.ageLimit}'),
+          if (event.verifiedArtists.isNotEmpty)
+            _DetailRow(Icons.verified_rounded, 'Verified artists: ${event.verifiedArtists.join(', ')}'),
           if (event.description.isNotEmpty) ...[
             const SizedBox(height: 13),
             const Text('ABOUT THIS EVENT', style: TextStyle(fontSize: 10, letterSpacing: 1.4, color: EotTheme.muted, fontWeight: FontWeight.w800)),
