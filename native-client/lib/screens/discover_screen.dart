@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../data/models.dart';
 import '../ui/theme.dart';
@@ -332,6 +333,23 @@ class _ArtistDetailSheet extends StatelessWidget {
               const SizedBox(height: 16),
               Text(artist.bio, style: const TextStyle(color: EotTheme.silver, fontSize: 12, height: 1.55)),
             ],
+            if (artist.websiteUrl.isNotEmpty || artist.instagramUrl.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                if (artist.websiteUrl.isNotEmpty)
+                  OutlinedButton.icon(
+                    onPressed: () => _openArtistLink(context, artist.websiteUrl),
+                    icon: const Icon(Icons.language_rounded, size: 16),
+                    label: const Text('Website'),
+                  ),
+                if (artist.instagramUrl.isNotEmpty)
+                  OutlinedButton.icon(
+                    onPressed: () => _openArtistLink(context, artist.instagramUrl),
+                    icon: const Icon(Icons.camera_alt_outlined, size: 16),
+                    label: const Text('Instagram'),
+                  ),
+              ]),
+            ],
             if (snapshot.connectionState == ConnectionState.waiting) ...[
               const SizedBox(height: 20),
               const Center(child: CircularProgressIndicator(color: EotTheme.purple)),
@@ -459,6 +477,18 @@ class _EmptyPanel extends StatelessWidget {
     decoration: BoxDecoration(color: EotTheme.panel, borderRadius: BorderRadius.circular(15), border: Border.all(color: EotTheme.border)),
     child: Text(message, textAlign: TextAlign.center, style: const TextStyle(color: EotTheme.muted, fontSize: 12)),
   );
+}
+
+Future<void> _openArtistLink(BuildContext context, String value) async {
+  final uri = Uri.tryParse(value.trim());
+  if (uri == null || !uri.hasAuthority || !(uri.scheme == 'https' || uri.scheme == 'http')) {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('This artist link is not valid.')));
+    return;
+  }
+  final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  if (!opened && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open this artist link.')));
+  }
 }
 
 String _shortDate(DateTime? date) => date == null ? 'Date TBA' : '${date.day} ${const ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][date.month - 1]}';
