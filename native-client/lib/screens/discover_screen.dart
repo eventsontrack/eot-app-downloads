@@ -183,7 +183,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             const SizedBox(height: 27),
             const _SectionHeading(eyebrow: 'ON THE ROAD', title: 'Multi-city tours'),
             const SizedBox(height: 12),
-            for (final tour in tours) _TourCard(tour: tour),
+            for (final tour in tours) _TourCard(tour: tour, savedIds: widget.savedIds, onToggleSaved: widget.onToggleSaved),
           ],
           const SizedBox(height: 29),
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -365,30 +365,59 @@ class _ArtistDetailSheet extends StatelessWidget {
 }
 
 class _TourCard extends StatelessWidget {
-  const _TourCard({required this.tour});
+  const _TourCard({
+    required this.tour,
+    required this.savedIds,
+    required this.onToggleSaved,
+  });
   final EotTour tour;
+  final Set<String> savedIds;
+  final Future<void> Function(EotEvent event) onToggleSaved;
+
   @override
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.only(bottom: 9),
-    padding: const EdgeInsets.all(13),
-    decoration: BoxDecoration(color: EotTheme.panel, borderRadius: BorderRadius.circular(15), border: Border.all(color: EotTheme.border)),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        const Icon(Icons.route_rounded, color: EotTheme.purple, size: 17),
-        const SizedBox(width: 8),
-        Expanded(child: Text(tour.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13))),
-        Text('${tour.stops.length} STOPS', style: const TextStyle(fontSize: 9, color: EotTheme.muted, letterSpacing: 1)),
-      ]),
-      const SizedBox(height: 10),
-      Wrap(spacing: 7, runSpacing: 7, children: [
-        for (final stop in tour.stops)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-            decoration: BoxDecoration(color: EotTheme.raised, borderRadius: BorderRadius.circular(20)),
-            child: Text('${stop.city.isEmpty ? 'City TBA' : stop.city} · ${_shortDate(stop.eventDate)}', style: const TextStyle(color: EotTheme.silver, fontSize: 10)),
-          ),
-      ]),
-    ]),
+    padding: const EdgeInsets.symmetric(horizontal: 13),
+    decoration: BoxDecoration(
+      color: EotTheme.panel,
+      borderRadius: BorderRadius.circular(15),
+      border: Border.all(color: EotTheme.border),
+    ),
+    child: Theme(
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        childrenPadding: EdgeInsets.zero,
+        iconColor: EotTheme.purple,
+        collapsedIconColor: EotTheme.muted,
+        title: Row(children: [
+          const Icon(Icons.route_rounded, color: EotTheme.purple, size: 17),
+          const SizedBox(width: 8),
+          Expanded(child: Text(tour.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13))),
+          Text('${tour.stops.length} STOPS', style: const TextStyle(fontSize: 9, color: EotTheme.muted, letterSpacing: 1)),
+        ]),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final stop in tour.stops)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                decoration: BoxDecoration(color: EotTheme.raised, borderRadius: BorderRadius.circular(20)),
+                child: Text('${stop.city.isEmpty ? 'City TBA' : stop.city} · ${_shortDate(stop.eventDate)}', style: const TextStyle(color: EotTheme.silver, fontSize: 9)),
+              ),
+          ]),
+        ),
+        children: [
+          const SizedBox(height: 8),
+          for (final stop in tour.stops)
+            EotEventCard(
+              event: stop,
+              isSaved: savedIds.contains(stop.id),
+              onToggleSaved: () => onToggleSaved(stop),
+            ),
+        ],
+      ),
+    ),
   );
 }
 
