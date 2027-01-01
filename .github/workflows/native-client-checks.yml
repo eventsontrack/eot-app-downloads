@@ -1,0 +1,48 @@
+name: EOT Native Client Source Checks
+
+on:
+  push:
+    branches:
+      - native-client-preparation
+    paths:
+      - "native-client/**"
+      - ".github/workflows/native-client-checks.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "native-client/**"
+      - ".github/workflows/native-client-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze-and-test:
+    name: Dart analysis and unit tests (no app packaging)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: native-client
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve Dart dependencies
+        run: flutter pub get
+
+      - name: Analyze Dart and Flutter source
+        run: flutter analyze
+
+      - name: Run native-client unit tests
+        run: flutter test
+
+# This workflow deliberately does not run flutter build, compile installers,
+# invoke Floot, or consume any EOT native build allowance.
