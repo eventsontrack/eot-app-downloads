@@ -86,6 +86,34 @@ void main() {
     });
   });
 
+  test('maps artist details with their linked published events', () {
+    final detail = EotArtistDetail.fromJson({
+      'artist': {
+        'id': 'artist-1',
+        'name': 'Artist One',
+        'bio': 'Artist biography',
+        'genre': 'Indie',
+        'photo_url': 'https://images.example/artist.jpg',
+        'is_verified': true,
+        'verification_label': 'Verified by EOT',
+      },
+      'events': [
+        {
+          'id': 'event-1',
+          'title': 'Live in Guwahati',
+          'city': 'Guwahati',
+          'artists': ['Artist One', 'Artist Two'],
+        },
+      ],
+    });
+
+    expect(detail.artist.id, 'artist-1');
+    expect(detail.artist.verified, isTrue);
+    expect(detail.artist.bio, 'Artist biography');
+    expect(detail.events.single.id, 'event-1');
+    expect(detail.events.single.artists, ['Artist One', 'Artist Two']);
+  });
+
   test('round-trips a full catalogue snapshot for offline cache', () {
     final original = EotSyncData.fromJson({
       'ok': true,
