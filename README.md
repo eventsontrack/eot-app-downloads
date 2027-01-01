@@ -50,10 +50,11 @@ The preflight workflow validates release metadata and attached assets. It does n
 1. Confirm the build is the intended EOT production version and record its exact Floot source release ID and source digest.
 2. Verify the official EOT app icon is embedded in the native package using the exact supplied artwork; do not redraw or substitute it.
 3. Check code signing, installation, launch, and core event-discovery flows on a clean device.
-4. Create a draft GitHub Release and run the preflight described above.
-5. Publish the release only after all checks pass. The checksum workflow then generates and attaches SHA256SUMS.txt.
-6. For iOS, publish through App Store Connect/TestFlight and record the official distribution URL.
-7. Update the matching platform URL in the existing EOT download portal release desk, then test the public portal link end-to-end.
+4. Verify native clients use the shared Cloudflare backend and meet [the native data-sync contract](docs/NATIVE_CLIENT_SYNC_CONTRACT.md), including multi-city tours and scheduled event archiving.
+5. Create a draft GitHub Release and run the preflight described above.
+6. Publish the release only after all checks pass. The checksum workflow then generates and attaches SHA256SUMS.txt.
+7. For iOS, publish through App Store Connect/TestFlight and record the official distribution URL.
+8. Update the matching platform URL in the existing EOT download portal release desk, then test the public portal link end-to-end.
 
 Never upload signing keys, provisioning profiles, admin credentials, API tokens, private user data, or other secrets to this public repository.
 
