@@ -2,10 +2,21 @@ import 'package:flutter/material.dart';
 
 import '../data/models.dart';
 import '../ui/theme.dart';
+import '../widgets/event_card.dart';
 
 class UpdatesScreen extends StatelessWidget {
-  const UpdatesScreen({super.key, required this.announcements, required this.onRefresh});
+  const UpdatesScreen({
+    super.key,
+    required this.announcements,
+    required this.events,
+    required this.savedIds,
+    required this.onToggleSaved,
+    required this.onRefresh,
+  });
   final List<EotAnnouncement> announcements;
+  final List<EotEvent> events;
+  final Set<String> savedIds;
+  final Future<void> Function(EotEvent event) onToggleSaved;
   final Future<void> Function() onRefresh;
 
   @override
@@ -56,6 +67,30 @@ class UpdatesScreen extends StatelessWidget {
                 Text(announcement.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 6),
                 Text(announcement.message, style: const TextStyle(color: EotTheme.muted, fontSize: 12, height: 1.5)),
+                if (announcement.eventId.isNotEmpty &&
+                    events.any((event) => event.id == announcement.eventId)) ...[
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () {
+                        final event = events.firstWhere((event) => event.id == announcement.eventId);
+                        showModalBottomSheet<void>(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: Colors.transparent,
+                          builder: (_) => EotEventDetailSheet(
+                            event: event,
+                            isSaved: savedIds.contains(event.id),
+                            onToggleSaved: () => onToggleSaved(event),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.event_available_outlined, size: 16),
+                      label: const Text('View linked event'),
+                    ),
+                  ),
+                ],
               ]),
             ),
       ],
