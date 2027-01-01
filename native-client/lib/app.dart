@@ -33,7 +33,6 @@ class EotHomeShell extends StatefulWidget {
 class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver {
   final EotApi _api = EotApi();
   final NativeStore _store = NativeStore();
-  final _refreshDebounce = ValueNotifier<bool>(false);
   Timer? _pollTimer, _debounceTimer;
   EotSyncData? _data;
   Map<String, EotEvent> _savedSnapshots = {};
@@ -69,7 +68,12 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
   Future<void> _refresh() async {
     if (_syncing) return;
     _syncing = true;
-    if (mounted && _data == null) setState(() { _loading = true; _error = null; });
+    if (mounted) {
+      setState(() {
+        if (_data == null) _loading = true;
+        if (_data == null) _error = null;
+      });
+    }
     try {
       final next = await _api.fetchSync();
       await _store.refreshSnapshots(next.events);
@@ -92,6 +96,7 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
       });
     } finally {
       _syncing = false;
+      if (mounted) setState(() {});
     }
   }
 
@@ -126,7 +131,6 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
     WidgetsBinding.instance.removeObserver(this);
     _pollTimer?.cancel();
     _debounceTimer?.cancel();
-    _refreshDebounce.dispose();
     _api.dispose();
     super.dispose();
   }
@@ -168,18 +172,9 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
                   children: [
                     if (desktop) nav,
                     Expanded(
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 210),
-                        switchInCurve: Curves.easeOutCubic,
-                        switchOutCurve: Curves.easeIn,
-                        transitionBuilder: (child, animation) => FadeTransition(
-                          opacity: animation,
-                          child: SlideTransition(
-                            position: Tween<Offset>(begin: const Offset(0, .012), end: Offset.zero).animate(animation),
-                            child: child,
-                          ),
-                        ),
-                        child: KeyedSubtree(key: ValueKey(_tab), child: pages[_tab]),
+                      child: IndexedStack(
+                        index: _tab,
+                        children: pages,
                       ),
                     ),
                   ],
