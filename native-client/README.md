@@ -1,0 +1,74 @@
+# EOT Native Client — Preparation Source
+
+This folder is the source for a genuine native-rendered EOT application for iOS, macOS and Windows. It is not a web app embedded in a WebView.
+
+## Current implementation
+
+- Flutter-rendered navigation and screens for Discover, Saved, Updates and Profile.
+- Adaptive mobile bottom navigation and desktop navigation rail.
+- EOT black / silver / neon-purple visual direction, with purple selected-tab treatment rather than browser-style blue focus blocks.
+- Event discovery with search, city and category filters.
+- Event detail sheets with event dates, multiple artists, venue, organiser, ticket partner, ticket opening and native share-sheet integration.
+- Artist cards that open live artist details and linked published events.
+- Explicit multi-city tour grouping using the EOT Admin Portal tags eot_tour_id: and eot_tour_name:. Stops are sorted by their actual event dates; tours are never inferred from artist names alone.
+- Cloud catalogue sync for events, artists, cities and announcements through the existing EOT Cloudflare Worker.
+- Enriched event/artist responses for verification and organiser/ticketing profile metadata.
+- Realtime invalidation through the existing Worker WebSocket, reconnect/backoff, foreground refresh and a low-frequency polling fallback.
+- Compressed local catalogue cache for offline reading. The cached catalogue is restored at launch and reconciled with the live server when connectivity returns.
+- Device-local Saved items with event snapshots. A saved event remains visible when it disappears from the active upcoming feed.
+- Public weekly achievement leaderboard data from the EOT Worker.
+
+## Single source of truth
+
+The existing EOT Cloudflare Worker and original D1 database remain authoritative. No new event database or copied production catalogue is created.
+
+API base:
+
+https://eot-audience-app.eventsontrack-team.workers.dev
+
+Key endpoints:
+- GET /api/app-sync — published events, artists, active cities and announcements.
+- GET /api/events — enriched published event records.
+- GET /api/artists — published artist directory with EOT verification fields.
+- GET /api/artists/{id-or-slug} — artist details and linked published events.
+- GET /api/achievements/weekly — public weekly leaderboard/winners only.
+- GET /api/realtime?shard=0..15 — realtime invalidation channel. On a change message, the client fetches the canonical catalogue again.
+
+## Event archiving
+
+The EOT Worker already archives expired published events on its scheduled India-time job. The native client never decides archive status from a device clock. Because the active event endpoints return published events only, the next reconciliation naturally removes server-archived events from Discover/upcoming lists. Saved references remain visible with a "not in upcoming feed" note.
+
+A separate public archive-history endpoint has not been verified, so this app does not invent one or expose archived/withdrawn records as a public archive screen.
+
+## Account, points and saved-list sync — not yet complete
+
+The D1 database has EOT profile and achievement tables, but the reviewed Worker mutation endpoints for profiles and points are admin-key protected. A secure native user sign-in/session exchange and self-service profile/points API have not yet been verified.
+
+Until that exists:
+- No admin key is included in this client.
+- The app does not trust a device-supplied account ID as a login identity.
+- Personal profile, private points, badges and achievements are not falsely marked as synced.
+- Saved events are device-local for now, not cloud account-synced.
+- The public weekly leaderboard remains available because it has a public read endpoint.
+
+## Platform project files
+
+The ios/, macos/ and windows/ folders are generated Flutter project scaffolds and source configuration only. No iOS, macOS or Windows binary has been packaged or tested on a real device.
+
+Bundle identifier: in.eventsontrack.app
+
+The official EOT icon artwork must be installed in the platform icon sets before release. The generated Flutter placeholder icons must not be published as EOT branding.
+
+## Run source checks
+
+Install Flutter stable, then from this directory:
+
+    flutter pub get
+    flutter analyze --no-fatal-infos
+    flutter test
+
+The GitHub Actions workflow performs platform-scaffold generation, dependency resolution, Dart analysis and unit tests only. It deliberately does not run flutter build, compile installers or invoke Floot native-build operations.
+
+## Launch guardrails
+
+The EOT owner has reserved both Floot native-build slots for the official launch. Do not trigger any Floot Android/iOS or desktop/native build until the owner explicitly authorizes it. Source checks and GitHub commits do not use those Floot build slots.
