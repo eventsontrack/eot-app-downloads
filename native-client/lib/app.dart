@@ -231,7 +231,7 @@ class _TopBar extends StatelessWidget {
               gradient: const LinearGradient(colors: [Color(0xFFCFB9F2), Color(0xFF6C587F)]),
             ),
             alignment: Alignment.center,
-            child: const Text('E', style: TextStyle(color: Color(0xFF17101E), fontSize: 30, fontWeight: FontWeight.w800)),
+            child: const Text('E', style: TextStyle(color: Color(0xFF17101E), fontSize: 30, fontWeight: FontWeight.w600, fontFamily: 'serif')),
           ),
           const SizedBox(width: 12),
           const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -313,17 +313,19 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final motionDuration = reduceMotion ? Duration.zero : const Duration(milliseconds: 170);
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: desktop ? 8 : 3, vertical: desktop ? 6 : 0),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(19),
-          splashColor: EotTheme.purple.withOpacity(.10),
-          highlightColor: EotTheme.purple.withOpacity(.04),
+          splashColor: reduceMotion ? Colors.transparent : EotTheme.purple.withOpacity(.10),
+          highlightColor: reduceMotion ? Colors.transparent : EotTheme.purple.withOpacity(.04),
           onTap: onTap,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 170),
+            duration: motionDuration,
             curve: Curves.easeOut,
             padding: EdgeInsets.symmetric(horizontal: desktop ? 8 : 5, vertical: 8),
             decoration: BoxDecoration(
@@ -339,7 +341,7 @@ class _NavItem extends StatelessWidget {
                   ])
                 : Column(mainAxisSize: MainAxisSize.min, children: [
                     AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
+                      duration: motionDuration,
                       curve: Curves.easeOutCubic,
                       padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 5),
                       decoration: BoxDecoration(color: selected ? EotTheme.purple.withOpacity(.18) : Colors.transparent, borderRadius: BorderRadius.circular(20)),
