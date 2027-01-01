@@ -1,0 +1,348 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import 'data/eot_api.dart';
+import 'data/models.dart';
+import 'data/native_store.dart';
+import 'screens/discover_screen.dart';
+import 'screens/profile_screen.dart';
+import 'screens/saved_screen.dart';
+import 'screens/updates_screen.dart';
+import 'ui/theme.dart';
+
+class EotApp extends StatelessWidget {
+  const EotApp({super.key});
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+        title: 'Events On Track',
+        debugShowCheckedModeBanner: false,
+        theme: EotTheme.dark(),
+        home: const EotHomeShell(),
+      );
+}
+
+class EotHomeShell extends StatefulWidget {
+  const EotHomeShell({super.key});
+
+  @override
+  State<EotHomeShell> createState() => _EotHomeShellState();
+}
+
+class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver {
+  final EotApi _api = EotApi();
+  final NativeStore _store = NativeStore();
+  final _refreshDebounce = ValueNotifier<bool>(false);
+  Timer? _pollTimer, _debounceTimer;
+  EotSyncData? _data;
+  Map<String, EotEvent> _savedSnapshots = {};
+  Set<String> _savedIds = {};
+  int _tab = 0;
+  bool _loading = true, _syncing = false;
+  String? _error;
+  DateTime? _lastSynced;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _bootstrap();
+    _api.watchRealtime(_queueRefresh);
+    _pollTimer = Timer.periodic(const Duration(seconds: 45), (_) {
+      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) _refresh();
+    });
+  }
+
+  Future<void> _bootstrap() async {
+    final saved = await _store.savedIds();
+    final snapshots = await _store.savedSnapshots();
+    if (mounted) setState(() { _savedIds = saved; _savedSnapshots = snapshots; });
+    await _refresh();
+  }
+
+  void _queueRefresh() {
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(const Duration(milliseconds: 500), _refresh);
+  }
+
+  Future<void> _refresh() async {
+    if (_syncing) return;
+    _syncing = true;
+    if (mounted && _data == null) setState(() { _loading = true; _error = null; });
+    try {
+      final next = await _api.fetchSync();
+      await _store.refreshSnapshots(next.events);
+      final saved = await _store.savedIds();
+      final snapshots = await _store.savedSnapshots();
+      if (!mounted) return;
+      setState(() {
+        _data = next;
+        _savedIds = saved;
+        _savedSnapshots = snapshots;
+        _lastSynced = DateTime.now();
+        _error = null;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = error.toString();
+        _loading = false;
+      });
+    } finally {
+      _syncing = false;
+    }
+  }
+
+  Future<void> _toggleSaved(EotEvent event) async {
+    final wasSaved = _savedIds.contains(event.id);
+    if (wasSaved) {
+      await _store.remove(event.id);
+    } else {
+      await _store.save(event);
+    }
+    final ids = await _store.savedIds();
+    final snapshots = await _store.savedSnapshots();
+    if (!mounted) return;
+    setState(() { _savedIds = ids; _savedSnapshots = snapshots; });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(wasSaved ? 'Removed from Saved' : 'Saved on this device'),
+        duration: const Duration(milliseconds: 1500),
+        behavior: SnackBarBehavior.floating,
+        action: wasSaved ? null : SnackBarAction(label: 'Undo', onPressed: () => _toggleSaved(event)),
+      ),
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _pollTimer?.cancel();
+    _debounceTimer?.cancel();
+    _refreshDebounce.dispose();
+    _api.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final data = _data;
+    final pages = <Widget>[
+      DiscoverScreen(
+        events: data?.events ?? const [],
+        artists: data?.artists ?? const [],
+        cities: data?.cities ?? const [],
+        savedIds: _savedIds,
+        onToggleSaved: _toggleSaved,
+        onRefresh: _refresh,
+        loading: _loading,
+        error: _error,
+      ),
+      SavedScreen(
+        ids: _savedIds,
+        currentEvents: data?.events ?? const [],
+        snapshots: _savedSnapshots,
+        onToggleSaved: _toggleSaved,
+      ),
+      UpdatesScreen(announcements: data?.announcements ?? const [], onRefresh: _refresh),
+      const ProfileScreen(),
+    ];
+
+    return LayoutBuilder(builder: (context, constraints) {
+      final desktop = constraints.maxWidth >= 820;
+      final nav = _EotNavigation(selected: _tab, onSelected: (index) => setState(() => _tab = index), desktop: desktop);
+      return Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              _TopBar(lastSynced: _lastSynced, syncing: _syncing, onRefresh: _refresh),
+              Expanded(
+                child: Row(
+                  children: [
+                    if (desktop) nav,
+                    Expanded(
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 210),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeIn,
+                        transitionBuilder: (child, animation) => FadeTransition(
+                          opacity: animation,
+                          child: SlideTransition(
+                            position: Tween<Offset>(begin: const Offset(0, .012), end: Offset.zero).animate(animation),
+                            child: child,
+                          ),
+                        ),
+                        child: KeyedSubtree(key: ValueKey(_tab), child: pages[_tab]),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (!desktop) nav,
+            ],
+          ),
+        ),
+      );
+    });
+  }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.lastSynced, required this.syncing, required this.onRefresh});
+  final DateTime? lastSynced;
+  final bool syncing;
+  final VoidCallback onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    return Container(
+      padding: EdgeInsets.fromLTRB(width >= 820 ? 26 : 20, 15, width >= 820 ? 26 : 20, 14),
+      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: EotTheme.border, width: .6))),
+      child: Row(
+        children: [
+          Container(
+            width: 43, height: 43,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(13),
+              gradient: const LinearGradient(colors: [Color(0xFFCFB9F2), Color(0xFF6C587F)]),
+            ),
+            alignment: Alignment.center,
+            child: const Text('E', style: TextStyle(color: Color(0xFF17101E), fontSize: 30, fontWeight: FontWeight.w800)),
+          ),
+          const SizedBox(width: 12),
+          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('EVENTS ON TRACK', style: TextStyle(fontSize: 13, letterSpacing: 2.1, fontWeight: FontWeight.w800)),
+            SizedBox(height: 3),
+            Text('YOUR EVENT, OUR PASSION.', style: TextStyle(color: EotTheme.muted, fontSize: 9, letterSpacing: 1.6)),
+          ])),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(color: EotTheme.panel, borderRadius: BorderRadius.circular(30)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Container(width: 7, height: 7, decoration: const BoxDecoration(color: Color(0xFFB995FF), shape: BoxShape.circle)),
+              const SizedBox(width: 6),
+              Text(syncing ? 'SYNCING' : 'LIVE', style: const TextStyle(color: EotTheme.purple, fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          IconButton(
+            tooltip: lastSynced == null ? 'Refresh EOT data' : 'Last synced ${_relativeTime(lastSynced!)} · Refresh',
+            onPressed: onRefresh,
+            icon: const Icon(Icons.sync_rounded),
+            color: EotTheme.silver,
+            style: IconButton.styleFrom(backgroundColor: EotTheme.panel, side: const BorderSide(color: EotTheme.border)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EotNavigation extends StatelessWidget {
+  const _EotNavigation({required this.selected, required this.onSelected, required this.desktop});
+  final int selected;
+  final ValueChanged<int> onSelected;
+  final bool desktop;
+  static const _items = [
+    (Icons.explore_outlined, Icons.explore_rounded, 'Discover'),
+    (Icons.bookmark_border_rounded, Icons.bookmark_rounded, 'Saved'),
+    (Icons.campaign_outlined, Icons.campaign_rounded, 'Updates'),
+    (Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    if (desktop) {
+      return Container(
+        width: 92,
+        decoration: const BoxDecoration(border: Border(right: BorderSide(color: EotTheme.border, width: .6))),
+        child: Column(
+          children: [
+            const SizedBox(height: 22),
+            for (var i = 0; i < _items.length; i++)
+              _NavItem(item: _items[i], selected: selected == i, desktop: true, onTap: () => onSelected(i)),
+          ],
+        ),
+      );
+    }
+    return Container(
+      decoration: const BoxDecoration(
+        color: Color(0xFF0C0A11),
+        border: Border(top: BorderSide(color: EotTheme.border, width: .7)),
+      ),
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
+      child: Row(
+        children: [
+          for (var i = 0; i < _items.length; i++)
+            Expanded(child: _NavItem(item: _items[i], selected: selected == i, desktop: false, onTap: () => onSelected(i))),
+        ],
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({required this.item, required this.selected, required this.desktop, required this.onTap});
+  final (IconData, IconData, String) item;
+  final bool selected, desktop;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: desktop ? 8 : 3, vertical: desktop ? 6 : 0),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(19),
+          splashColor: EotTheme.purple.withOpacity(.10),
+          highlightColor: EotTheme.purple.withOpacity(.04),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 170),
+            curve: Curves.easeOut,
+            padding: EdgeInsets.symmetric(horizontal: desktop ? 8 : 5, vertical: 8),
+            decoration: BoxDecoration(
+              color: selected ? const Color(0x332A1D3B) : Colors.transparent,
+              borderRadius: BorderRadius.circular(19),
+              border: selected ? Border.all(color: const Color(0x557D5AA4), width: .7) : Border.all(color: Colors.transparent),
+            ),
+            child: desktop
+                ? Column(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(selected ? item.$2 : item.$1, color: selected ? EotTheme.purple : EotTheme.muted, size: 22),
+                    const SizedBox(height: 6),
+                    Text(item.$3, style: TextStyle(fontSize: 10, color: selected ? EotTheme.purple : EotTheme.muted, fontWeight: selected ? FontWeight.w800 : FontWeight.w500)),
+                  ])
+                : Column(mainAxisSize: MainAxisSize.min, children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      curve: Curves.easeOutCubic,
+                      padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 5),
+                      decoration: BoxDecoration(color: selected ? EotTheme.purple.withOpacity(.18) : Colors.transparent, borderRadius: BorderRadius.circular(20)),
+                      child: Icon(selected ? item.$2 : item.$1, color: selected ? EotTheme.purple : EotTheme.muted, size: 22),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(item.$3, style: TextStyle(fontSize: 10, color: selected ? EotTheme.purple : EotTheme.muted, fontWeight: selected ? FontWeight.w800 : FontWeight.w500)),
+                  ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+String _relativeTime(DateTime date) {
+  final difference = DateTime.now().difference(date);
+  if (difference.inSeconds < 20) return 'just now';
+  if (difference.inMinutes < 1) return '${difference.inSeconds}s ago';
+  if (difference.inHours < 1) return '${difference.inMinutes}m ago';
+  return '${difference.inHours}h ago';
+}
