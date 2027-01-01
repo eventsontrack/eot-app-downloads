@@ -101,18 +101,19 @@ class EotArtist {
 }
 
 class EotAnnouncement {
-  const EotAnnouncement({required this.id, required this.title, required this.message, required this.kind, required this.createdAt});
-  final String id, title, message, kind;
+  const EotAnnouncement({required this.id, required this.title, required this.message, required this.kind, required this.eventId, required this.createdAt});
+  final String id, title, message, kind, eventId;
   final DateTime? createdAt;
 
   factory EotAnnouncement.fromJson(Map<String, dynamic> json) => EotAnnouncement(
     id: _clean(json['id']), title: _clean(json['title']), message: _clean(json['message']),
     kind: _clean(json['kind']).isEmpty ? 'update' : _clean(json['kind']),
+    eventId: _clean(json['event_id']),
     createdAt: _parseDate(json['created_at']),
   );
 
   Map<String, dynamic> toJson() => {
-    'id': id, 'title': title, 'message': message, 'kind': kind,
+    'id': id, 'title': title, 'message': message, 'kind': kind, 'event_id': eventId,
     'created_at': createdAt?.toIso8601String(),
   };
 }
