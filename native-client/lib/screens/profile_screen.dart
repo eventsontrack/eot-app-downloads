@@ -92,7 +92,7 @@ class _WeeklyLeaderboardCard extends StatelessWidget {
               child: Row(children: [
                 Container(
                   width: 25, height: 25, alignment: Alignment.center,
-                  decoration: BoxDecoration(color: row.rank == 1 ? EotTheme.purple.withOpacity(.20) : EotTheme.raised, borderRadius: BorderRadius.circular(8)),
+                  decoration: BoxDecoration(color: row.rank == 1 ? EotTheme.purple.withValues(alpha: .20) : EotTheme.raised, borderRadius: BorderRadius.circular(8)),
                   child: Text('${row.rank}', style: const TextStyle(color: EotTheme.purple, fontWeight: FontWeight.w900, fontSize: 10)),
                 ),
                 const SizedBox(width: 9),
