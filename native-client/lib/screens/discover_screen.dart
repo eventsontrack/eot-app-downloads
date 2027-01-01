@@ -91,7 +91,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               ),
             );
             final city = DropdownButtonFormField<String>(
-              value: _city,
+              initialValue: _city,
               isExpanded: true,
               decoration: const InputDecoration(prefixIcon: Icon(Icons.location_on_outlined)),
               dropdownColor: EotTheme.raised,
