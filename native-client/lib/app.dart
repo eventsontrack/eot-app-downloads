@@ -38,7 +38,7 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
   Map<String, EotEvent> _savedSnapshots = {};
   Set<String> _savedIds = {};
   int _tab = 0;
-  bool _loading = true, _syncing = false;
+  bool _loading = true, _syncing = false, _realtimeConnected = false;
   String? _error;
   DateTime? _lastSynced;
   EotWeeklyLeaderboard? _weeklyLeaderboard;
@@ -48,7 +48,12 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _bootstrap();
-    _api.watchRealtime(_queueRefresh);
+    _api.watchRealtime(
+      _queueRefresh,
+      onConnectionChanged: (connected) {
+        if (mounted) setState(() => _realtimeConnected = connected);
+      },
+    );
     _pollTimer = Timer.periodic(const Duration(seconds: 45), (_) {
       if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) _refresh();
     });
@@ -187,7 +192,7 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
         body: SafeArea(
           child: Column(
             children: [
-              _TopBar(lastSynced: _lastSynced, syncing: _syncing, offline: _error != null && data != null, onRefresh: _refresh),
+              _TopBar(lastSynced: _lastSynced, syncing: _syncing, offline: _error != null && data != null, realtimeConnected: _realtimeConnected, onRefresh: _refresh),
               Expanded(
                 child: Row(
                   children: [
@@ -211,9 +216,9 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.lastSynced, required this.syncing, required this.offline, required this.onRefresh});
+  const _TopBar({required this.lastSynced, required this.syncing, required this.offline, required this.realtimeConnected, required this.onRefresh});
   final DateTime? lastSynced;
-  final bool syncing, offline;
+  final bool syncing, offline, realtimeConnected;
   final VoidCallback onRefresh;
 
   @override
@@ -245,7 +250,7 @@ class _TopBar extends StatelessWidget {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Container(width: 7, height: 7, decoration: const BoxDecoration(color: Color(0xFFB995FF), shape: BoxShape.circle)),
               const SizedBox(width: 6),
-              Text(syncing ? 'SYNCING' : offline ? 'OFFLINE' : 'LIVE', style: TextStyle(color: offline ? EotTheme.muted : EotTheme.purple, fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
+              Text(syncing ? 'SYNCING' : offline ? 'OFFLINE' : realtimeConnected ? 'LIVE' : 'RECONNECTING', style: TextStyle(color: realtimeConnected && !offline ? EotTheme.purple : EotTheme.muted, fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
             ]),
           ),
           const SizedBox(width: 8),
