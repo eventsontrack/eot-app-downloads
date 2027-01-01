@@ -7,14 +7,22 @@ class EotEvent {
     required this.address, required this.eventDate, required this.endDate,
     required this.startTime, required this.description, required this.posterUrl,
     required this.ticketUrl, required this.ticketPartner, required this.organizer,
+    required this.artistId, required this.mediaType, required this.ageLimit,
+    required this.createdAt, required this.updatedAt,
     required this.artists, required this.tags, required this.featured, required this.status,
+    required this.organizerVerified, required this.ticketPartnerVerified,
+    required this.organizerProfile, required this.ticketPartnerProfile,
+    required this.artistVerification, required this.verifiedArtists,
   });
 
   final String id, title, category, city, state, venue, address, startTime;
   final String description, posterUrl, ticketUrl, ticketPartner, organizer, status;
-  final DateTime? eventDate, endDate;
-  final List<String> artists, tags;
-  final bool featured;
+  final String artistId, mediaType, ageLimit;
+  final DateTime? eventDate, endDate, createdAt, updatedAt;
+  final List<String> artists, tags, verifiedArtists;
+  final bool featured, organizerVerified, ticketPartnerVerified;
+  final Map<String, dynamic>? organizerProfile, ticketPartnerProfile;
+  final List<Map<String, dynamic>> artistVerification;
 
   String get tourId => _tagValue('eot_tour_id:');
   String get tourName => _tagValue('eot_tour_name:');
@@ -39,9 +47,16 @@ class EotEvent {
       startTime: _clean(json['start_time']), description: _clean(json['description']),
       posterUrl: _clean(json['poster_url']), ticketUrl: _clean(json['ticket_url']),
       ticketPartner: _clean(json['ticket_partner']), organizer: _clean(json['organizer']),
+      artistId: _clean(json['artist_id']), mediaType: _clean(json['media_type']).isEmpty ? 'image' : _clean(json['media_type']),
+      ageLimit: _clean(json['age_limit']), createdAt: _parseDate(json['created_at']), updatedAt: _parseDate(json['updated_at']),
       artists: artistList, tags: _stringList(json['tags']),
-      featured: _truthy(json['featured']),
-      status: _clean(json['status']).isEmpty ? 'published' : _clean(json['status']),
+      featured: _truthy(json['featured']), status: _clean(json['status']).isEmpty ? 'published' : _clean(json['status']),
+      organizerVerified: _truthy(json['organizer_verified']),
+      ticketPartnerVerified: _truthy(json['ticket_partner_verified']),
+      organizerProfile: _mapOrNull(json['organizer_profile']),
+      ticketPartnerProfile: _mapOrNull(json['ticket_partner_profile']),
+      artistVerification: _mapList(json['artist_verification']),
+      verifiedArtists: _stringList(json['verified_artists']),
     );
   }
 
@@ -50,8 +65,13 @@ class EotEvent {
     'venue': venue, 'address': address, 'event_date': eventDate?.toIso8601String(),
     'end_date': endDate?.toIso8601String(), 'start_time': startTime,
     'description': description, 'poster_url': posterUrl, 'ticket_url': ticketUrl,
-    'ticket_partner': ticketPartner, 'organizer': organizer, 'artists': artists,
-    'tags': tags, 'featured': featured, 'status': status,
+    'ticket_partner': ticketPartner, 'organizer': organizer, 'artist_id': artistId,
+    'media_type': mediaType, 'age_limit': ageLimit, 'created_at': createdAt?.toIso8601String(),
+    'updated_at': updatedAt?.toIso8601String(), 'artists': artists, 'tags': tags,
+    'featured': featured, 'status': status,
+    'organizer_verified': organizerVerified, 'ticket_partner_verified': ticketPartnerVerified,
+    'organizer_profile': organizerProfile, 'ticket_partner_profile': ticketPartnerProfile,
+    'artist_verification': artistVerification, 'verified_artists': verifiedArtists,
   };
 }
 
@@ -60,8 +80,9 @@ class EotArtist {
     required this.id, required this.name, required this.slug, required this.bio,
     required this.genre, required this.photoUrl, required this.websiteUrl,
     required this.instagramUrl, required this.featured, required this.verified,
+    required this.verificationLabel,
   });
-  final String id, name, slug, bio, genre, photoUrl, websiteUrl, instagramUrl;
+  final String id, name, slug, bio, genre, photoUrl, websiteUrl, instagramUrl, verificationLabel;
   final bool featured, verified;
 
   factory EotArtist.fromJson(Map<String, dynamic> json) => EotArtist(
@@ -69,7 +90,7 @@ class EotArtist {
     bio: _clean(json['bio']), genre: _clean(json['genre']),
     photoUrl: _clean(json['photo_url']), websiteUrl: _clean(json['website_url']),
     instagramUrl: _clean(json['instagram_url']), featured: _truthy(json['featured']),
-    verified: _truthy(json['is_verified']),
+    verified: _truthy(json['is_verified']), verificationLabel: _clean(json['verification_label']),
   );
 }
 
@@ -147,6 +168,17 @@ List<String> _stringList(dynamic value) {
   }
   return [];
 }
+
+Map<String, dynamic>? _mapOrNull(dynamic value) {
+  if (value is! Map) return null;
+  return Map<String, dynamic>.from(value);
+}
+
+List<Map<String, dynamic>> _mapList(dynamic value) {
+  if (value is! List) return [];
+  return value.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+}
+
 String _clean(dynamic value) => value == null ? '' : value.toString().trim();
 bool _truthy(dynamic value) => value == true || value == 1 || value == '1' || value == 'true';
 DateTime? _parseDate(dynamic value) {
