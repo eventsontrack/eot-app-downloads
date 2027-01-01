@@ -12,9 +12,19 @@ on:
       - "native-client/README.md"
       - "native-client/tooling/**"
       - "native-client/assets/branding/**"
-      - "native-client/ios/**"
-      - "native-client/macos/**"
-      - "native-client/windows/**"
+      - "native-client/ios/Runner.xcodeproj/**"
+      - "native-client/ios/Runner/*.swift"
+      - "native-client/ios/Runner/Info.plist"
+      - "native-client/ios/Runner/Base.lproj/**"
+      - "native-client/macos/Runner.xcodeproj/**"
+      - "native-client/macos/Runner/*.swift"
+      - "native-client/macos/Runner/Info.plist"
+      - "native-client/macos/Runner/Configs/**"
+      - "native-client/macos/Runner/*.entitlements"
+      - "native-client/windows/CMakeLists.txt"
+      - "native-client/windows/runner/*.cpp"
+      - "native-client/windows/runner/*.h"
+      - "native-client/windows/runner/*.rc"
       - ".github/workflows/native-client-checks.yml"
   pull_request:
     branches:
@@ -27,9 +37,6 @@ on:
       - "native-client/README.md"
       - "native-client/tooling/**"
       - "native-client/assets/branding/**"
-      - "native-client/ios/**"
-      - "native-client/macos/**"
-      - "native-client/windows/**"
       - ".github/workflows/native-client-checks.yml"
   workflow_dispatch:
 
@@ -82,15 +89,19 @@ jobs:
               ET.parse(path)
               print(f"XML OK: {path}")
 
-          for path in ("ios/Runner/Info.plist", "macos/Runner/Info.plist"):
-              with open(path, "rb") as stream:
-                  plist = plistlib.load(stream)
-              assert plist.get("CFBundleDisplayName", plist.get("CFBundleName")) == "Events On Track"
-              print(f"PLIST OK: {path}")
+          with open("ios/Runner/Info.plist", "rb") as stream:
+              ios_info = plistlib.load(stream)
+          assert ios_info.get("CFBundleDisplayName") == "Events On Track", ios_info.get("CFBundleDisplayName")
+          print("PLIST OK: ios/Runner/Info.plist")
 
           with open("macos/Runner/Info.plist", "rb") as stream:
               mac_info = plistlib.load(stream)
+          assert mac_info.get("CFBundleName") == "$(PRODUCT_NAME)", mac_info.get("CFBundleName")
           assert mac_info.get("CFBundleIconFile") == "AppIcon", mac_info.get("CFBundleIconFile")
+          with open("macos/Runner/Configs/AppInfo.xcconfig", encoding="utf-8") as stream:
+              mac_settings = stream.read()
+          assert "PRODUCT_NAME = Events On Track" in mac_settings
+          print("PLIST OK: macos/Runner/Info.plist")
 
           for path in ("macos/Runner/DebugProfile.entitlements", "macos/Runner/Release.entitlements"):
               with open(path, "rb") as stream:
@@ -101,8 +112,6 @@ jobs:
 
           with open("ios/Runner.xcodeproj/project.pbxproj", encoding="utf-8") as stream:
               ios_project = stream.read()
-          with open("macos/Runner/Configs/AppInfo.xcconfig", encoding="utf-8") as stream:
-              mac_settings = stream.read()
           with open("windows/CMakeLists.txt", encoding="utf-8") as stream:
               windows_cmake = stream.read()
           with open("windows/runner/main.cpp", encoding="utf-8") as stream:
