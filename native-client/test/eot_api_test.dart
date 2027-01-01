@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
 import 'package:eot_native/data/eot_api.dart';
+import 'package:eot_native/data/models.dart';
 
 class _MappedHttpClient extends http.BaseClient {
   _MappedHttpClient(this.responses);
