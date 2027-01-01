@@ -132,6 +132,43 @@ class EotSyncData {
   }
 }
 
+class EotWeeklyEntry {
+  const EotWeeklyEntry({required this.rank, required this.displayName, required this.points});
+  final int rank, points;
+  final String displayName;
+
+  factory EotWeeklyEntry.fromJson(Map<String, dynamic> json) => EotWeeklyEntry(
+    rank: int.tryParse('${json['rank'] ?? ''}') ?? 0,
+    displayName: _clean(json['displayName'] ?? json['display_name']),
+    points: int.tryParse('${json['points'] ?? ''}') ?? 0,
+  );
+}
+
+class EotWeeklyLeaderboard {
+  const EotWeeklyLeaderboard({
+    required this.weekStart, required this.weekEnd, required this.status,
+    required this.leaderboard, required this.winners, required this.updatedAt,
+  });
+  final String weekStart, weekEnd, status;
+  final List<EotWeeklyEntry> leaderboard, winners;
+  final DateTime? updatedAt;
+
+  factory EotWeeklyLeaderboard.fromJson(Map<String, dynamic> json) {
+    List<EotWeeklyEntry> parse(dynamic value) {
+      if (value is! List) return [];
+      return value.whereType<Map>().map((row) => EotWeeklyEntry.fromJson(Map<String, dynamic>.from(row))).toList();
+    }
+    return EotWeeklyLeaderboard(
+      weekStart: _clean(json['weekStart']),
+      weekEnd: _clean(json['weekEnd']),
+      status: _clean(json['status']),
+      leaderboard: parse(json['leaderboard']),
+      winners: parse(json['winners']),
+      updatedAt: _parseDate(json['updatedAt']),
+    );
+  }
+}
+
 class EotTour {
   const EotTour({required this.id, required this.name, required this.stops});
   final String id, name;
