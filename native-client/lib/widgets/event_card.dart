@@ -119,7 +119,7 @@ class EotEventCard extends StatelessWidget {
   }
 }
 
-class EotEventDetailSheet extends StatelessWidget {
+class EotEventDetailSheet extends StatefulWidget {
   const EotEventDetailSheet({
     super.key,
     required this.event,
@@ -132,7 +132,26 @@ class EotEventDetailSheet extends StatelessWidget {
   final VoidCallback onToggleSaved;
 
   @override
+  State<EotEventDetailSheet> createState() => _EotEventDetailSheetState();
+}
+
+class _EotEventDetailSheetState extends State<EotEventDetailSheet> {
+  late bool _isSaved;
+
+  @override
+  void initState() {
+    super.initState();
+    _isSaved = widget.isSaved;
+  }
+
+  void _toggleSaved() {
+    widget.onToggleSaved();
+    setState(() => _isSaved = !_isSaved);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final event = widget.event;
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
     return Container(
       constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .92),
@@ -144,7 +163,7 @@ class EotEventDetailSheet extends StatelessWidget {
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(18, 12, 18, 24 + bottom),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Center(child: Container(width: 42, height: 4, decoration: BoxDecoration(color: EotTheme.muted.withOpacity(.45), borderRadius: BorderRadius.circular(4)))),
+          Center(child: Container(width: 42, height: 4, decoration: BoxDecoration(color: EotTheme.muted.withValues(alpha: .45), borderRadius: BorderRadius.circular(4)))),
           const SizedBox(height: 17),
           if (event.posterUrl.isNotEmpty)
             ClipRRect(
@@ -188,9 +207,9 @@ class EotEventDetailSheet extends StatelessWidget {
           const SizedBox(height: 19),
           Wrap(spacing: 9, runSpacing: 9, children: [
             OutlinedButton.icon(
-              onPressed: onToggleSaved,
-              icon: Icon(isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded),
-              label: Text(isSaved ? 'Saved' : 'Save event'),
+              onPressed: _toggleSaved,
+              icon: Icon(_isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded),
+              label: Text(_isSaved ? 'Saved' : 'Save event'),
             ),
             OutlinedButton.icon(
               onPressed: () => Share.share('${event.title}\n${event.city} · ${_dateRange(event.eventDate, event.endDate)}\n${event.ticketUrl.isNotEmpty ? event.ticketUrl : 'Events On Track'}'),
