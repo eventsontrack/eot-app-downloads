@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/models.dart';
 import '../ui/theme.dart';
 import '../widgets/event_card.dart';
+import '../widgets/content_frame.dart';
 
 class UpdatesScreen extends StatelessWidget {
   const UpdatesScreen({
@@ -24,7 +25,7 @@ class UpdatesScreen extends StatelessWidget {
     onRefresh: onRefresh,
     color: EotTheme.purple,
     backgroundColor: EotTheme.panel,
-    child: ListView(
+    child: EotContentFrame(child: ListView(
       key: const PageStorageKey('updates-list'),
       padding: const EdgeInsets.fromLTRB(20, 26, 20, 30),
       children: [
@@ -94,7 +95,7 @@ class UpdatesScreen extends StatelessWidget {
               ]),
             ),
       ],
-    ),
+    )),
   );
 }
 
