@@ -15,6 +15,7 @@ class NativeStore {
   static const _savedIdsKey = 'eot.saved.event.ids.v1';
   static const _savedSnapshotsKey = 'eot.saved.event.snapshots.v1';
   static const _catalogueKey = 'eot.catalogue.snapshot.gzip.v1';
+  static const _archiveKey = 'eot.archive.snapshot.gzip.v1';
 
   Future<Set<String>> savedIds() async {
     final prefs = await SharedPreferences.getInstance();
@@ -84,6 +85,68 @@ class NativeStore {
       'schema_version': 1,
     });
     await prefs.setString(_catalogueKey, envelope);
+  }
+
+  Future<void> saveArchivedPage(EotArchivedPage page) async {
+    final prefs = await SharedPreferences.getInstance();
+    final previous = page.offset == 0 ? null : await cachedArchivedPage();
+    final byId = <String, EotEvent>{
+      if (previous != null) for (final event in previous.events) event.id: event,
+    };
+    for (final event in page.events) {
+      byId[event.id] = event;
+    }
+    final events = byId.values.toList()
+      ..sort((a, b) {
+        final aDate = a.endDate ?? a.eventDate ?? DateTime(1900);
+        final bDate = b.endDate ?? b.eventDate ?? DateTime(1900);
+        final dateCompare = bDate.compareTo(aDate);
+        return dateCompare != 0 ? dateCompare : a.id.compareTo(b.id);
+      });
+    final snapshot = EotArchivedPage(
+      events: events,
+      total: page.total,
+      limit: page.limit,
+      offset: 0,
+      nextOffset: null,
+      generatedAt: page.generatedAt,
+      isCached: true,
+    );
+    final payload = jsonEncode(snapshot.toJson());
+    final encoded = base64Encode(gzip.encode(utf8.encode(payload)));
+    await prefs.setString(_archiveKey, jsonEncode({
+      'schema_version': 1,
+      'cached_at': DateTime.now().toUtc().toIso8601String(),
+      'payload_gzip_base64': encoded,
+    }));
+  }
+
+  Future<EotArchivedPage?> cachedArchivedPage() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_archiveKey);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final envelope = jsonDecode(raw);
+      if (envelope is! Map || envelope['schema_version'] != 1) return null;
+      final encoded = envelope['payload_gzip_base64'];
+      if (encoded is! String || encoded.isEmpty) return null;
+      final bytes = gzip.decode(base64Decode(encoded));
+      final decoded = jsonDecode(utf8.decode(bytes));
+      if (decoded is! Map) return null;
+      final page = EotArchivedPage.fromJson(Map<String, dynamic>.from(decoded));
+      if (page.events.isEmpty) return null;
+      return EotArchivedPage(
+        events: page.events,
+        total: page.total,
+        limit: page.limit,
+        offset: 0,
+        nextOffset: null,
+        generatedAt: page.generatedAt ?? DateTime.tryParse(envelope['cached_at']?.toString() ?? ''),
+        isCached: true,
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<CachedEotCatalogue?> cachedCatalogue() async {
