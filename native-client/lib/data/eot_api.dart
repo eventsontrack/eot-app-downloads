@@ -15,7 +15,7 @@ class EotApi {
   StreamSubscription<dynamic>? _socketSubscription;
   Timer? _retryTimer, _pingTimer;
   int _retrySeconds = 1;
-  bool _disposed = false, _connecting = false;
+  bool _disposed = false, _connecting = false, _reconnectScheduled = false;
   int? _shard;
   void Function()? _onInvalidated;
   void Function(bool connected)? _onConnectionChanged;
@@ -95,6 +95,7 @@ class EotApi {
       channel.ready.then((_) {
         if (!_disposed && identical(_channel, channel)) {
           _retrySeconds = 1;
+          _reconnectScheduled = false;
           _onConnectionChanged?.call(true);
         }
       }).catchError((_) => _scheduleReconnect());
@@ -120,7 +121,8 @@ class EotApi {
   }
 
   void _scheduleReconnect() {
-    if (_disposed) return;
+    if (_disposed || _reconnectScheduled) return;
+    _reconnectScheduled = true;
     _onConnectionChanged?.call(false);
     _pingTimer?.cancel();
     _pingTimer = null;
@@ -131,13 +133,17 @@ class EotApi {
     _socketSubscription = null;
     old?.sink.close();
     _retryTimer?.cancel();
-    _retryTimer = Timer(Duration(seconds: _retrySeconds), _connect);
+    _retryTimer = Timer(Duration(seconds: _retrySeconds), () {
+      _reconnectScheduled = false;
+      _connect();
+    });
     _retrySeconds = min(_retrySeconds * 2, 30);
   }
 
   void dispose() {
     _disposed = true;
     _retryTimer?.cancel();
+    _reconnectScheduled = false;
     _pingTimer?.cancel();
     _socketSubscription?.cancel();
     _channel?.sink.close();
