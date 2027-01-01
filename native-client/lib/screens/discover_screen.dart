@@ -43,6 +43,7 @@ class DiscoverScreen extends StatefulWidget {
 
 class _DiscoverScreenState extends State<DiscoverScreen> {
   final _search = TextEditingController();
+  final _bannerController = PageController(viewportFraction: .94);
   String _category = 'All';
   String _city = 'All cities';
   bool _showArchive = false;
@@ -58,6 +59,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   @override
   void dispose() {
     _search.dispose();
+    _bannerController.dispose();
     super.dispose();
   }
 
@@ -158,9 +160,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     );
   }
 
-  void _openBanner(EotBanner banner) {
+  Future<void> _openBanner(EotBanner banner) async {
     if (banner.eventId.isNotEmpty) {
-      final event = widget.events.where((value) => value.id == banner.eventId).firstOrNull;
+      final matches = widget.events.where((value) => value.id == banner.eventId).toList();
+      final event = matches.isEmpty ? null : matches.first;
       if (event != null) {
         showModalBottomSheet<void>(
           context: context,
@@ -177,7 +180,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     }
     final uri = Uri.tryParse(banner.linkUrl);
     if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http')) {
-      launchUrl(uri, mode: LaunchMode.externalApplication);
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
   }
 
@@ -207,7 +210,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               height: 158,
               child: PageView.builder(
                 itemCount: widget.banners.length,
-                controller: PageController(viewportFraction: .94),
+                controller: _bannerController,
                 itemBuilder: (context, index) => Padding(
                   padding: const EdgeInsets.only(right: 10),
                   child: _PromoBannerCard(
