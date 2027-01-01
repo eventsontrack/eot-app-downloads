@@ -37,6 +37,7 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
   EotSyncData? _data;
   Map<String, EotEvent> _savedSnapshots = {};
   Set<String> _savedIds = {};
+  Set<String> _followedArtistIds = {};
   int _tab = 0;
   bool _loading = true, _syncing = false, _realtimeConnected = false, _refreshQueued = false;
   String? _error;
@@ -64,14 +65,17 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
       _store.savedIds(),
       _store.savedSnapshots(),
       _store.cachedCatalogue(),
+      _store.followedArtistIds(),
     ]);
     final saved = results[0] as Set<String>;
     final snapshots = results[1] as Map<String, EotEvent>;
     final cached = results[2] as CachedEotCatalogue?;
+    final followedArtistIds = results[3] as Set<String>;
     if (mounted) {
       setState(() {
         _savedIds = saved;
         _savedSnapshots = snapshots;
+        _followedArtistIds = followedArtistIds;
         if (cached != null) {
           _data = cached.data;
           _lastSynced = cached.cachedAt;
@@ -148,6 +152,22 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
     }
   }
 
+  Future<void> _toggleArtistFollow(EotArtist artist) async {
+    if (artist.id.isEmpty) return;
+    final wasFollowing = _followedArtistIds.contains(artist.id);
+    await _store.setArtistFollowed(artist.id, !wasFollowing);
+    final ids = await _store.followedArtistIds();
+    if (!mounted) return;
+    setState(() => _followedArtistIds = ids);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(wasFollowing ? 'Removed from your artist radar' : 'Added to your artist radar on this device'),
+        duration: const Duration(milliseconds: 1500),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   Future<void> _toggleSaved(EotEvent event) async {
     final wasSaved = _savedIds.contains(event.id);
     if (wasSaved) {
@@ -190,7 +210,10 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
       DiscoverScreen(
         events: data?.events ?? const [],
         artists: data?.artists ?? const [],
+        banners: data?.banners ?? const [],
         onOpenArtist: _api.fetchArtistDetail,
+        followedArtistIds: _followedArtistIds,
+        onToggleArtistFollow: _toggleArtistFollow,
         cities: data?.cities ?? const [],
         savedIds: _savedIds,
         onToggleSaved: _toggleSaved,
