@@ -16,11 +16,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   analyze-and-test:
-    name: Dart analysis and unit tests (no app packaging)
+    name: Source scaffolding, analysis and tests (no app packaging)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -28,12 +28,29 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          ref: native-client-preparation
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Flutter stable
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
+
+      - name: Generate iOS, macOS and Windows platform project files
+        run: flutter create --platforms=ios,macos,windows --project-name=eot_native --org=in.eventsontrack .
+
+      - name: Commit generated platform scaffolding
+        working-directory: .
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add native-client/ios native-client/macos native-client/windows native-client/.metadata
+          if ! git diff --cached --quiet; then
+            git commit -m "native: generate iOS macOS Windows project scaffolds [skip ci]"
+            git push origin native-client-preparation
+          fi
 
       - name: Resolve Dart dependencies
         run: flutter pub get
@@ -44,5 +61,6 @@ jobs:
       - name: Run native-client unit tests
         run: flutter test
 
-# This workflow deliberately does not run flutter build, compile installers,
-# invoke Floot, or consume any EOT native build allowance.
+# This workflow only generates source project scaffolds and runs analysis/unit tests.
+# It deliberately does not run flutter build, compile installers, invoke Floot,
+# or consume any EOT native build allowance.
