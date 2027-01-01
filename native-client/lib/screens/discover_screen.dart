@@ -11,7 +11,10 @@ class DiscoverScreen extends StatefulWidget {
     super.key,
     required this.events,
     required this.artists,
+    required this.banners,
     required this.onOpenArtist,
+    required this.followedArtistIds,
+    required this.onToggleArtistFollow,
     required this.cities,
     required this.savedIds,
     required this.onToggleSaved,
@@ -22,7 +25,10 @@ class DiscoverScreen extends StatefulWidget {
   });
   final List<EotEvent> events;
   final List<EotArtist> artists;
+  final List<EotBanner> banners;
   final Future<EotArtistDetail?> Function(EotArtist artist) onOpenArtist;
+  final Set<String> followedArtistIds;
+  final Future<void> Function(EotArtist artist) onToggleArtistFollow;
   final List<String> cities;
   final Set<String> savedIds;
   final Future<void> Function(EotEvent) onToggleSaved;
@@ -71,6 +77,14 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       ].join(' ').toLowerCase();
       return matchesCategory && matchesCity && (q.isEmpty || haystack.contains(q));
     }).toList();
+  }
+
+  List<EotEvent> _eventsForArtist(EotArtist artist) {
+    final name = artist.name.trim().toLowerCase();
+    return widget.events.where((event) =>
+      (event.artistId.isNotEmpty && event.artistId == artist.id) ||
+      event.artists.any((value) => value.trim().toLowerCase() == name)
+    ).toList();
   }
 
   List<EotEvent> get _visibleEvents => _filterEvents(widget.events);
@@ -125,13 +139,46 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _ArtistDetailSheet(
-        future: future,
-        fallback: artist,
-        savedIds: widget.savedIds,
-        onToggleSaved: widget.onToggleSaved,
-      ),
+      builder: (_) {
+        var isFollowing = widget.followedArtistIds.contains(artist.id);
+        return StatefulBuilder(
+          builder: (context, setSheetState) => _ArtistDetailSheet(
+            future: future,
+            fallback: artist,
+            savedIds: widget.savedIds,
+            onToggleSaved: widget.onToggleSaved,
+            isFollowing: isFollowing,
+            onToggleFollow: () {
+              setSheetState(() => isFollowing = !isFollowing);
+              widget.onToggleArtistFollow(artist);
+            },
+          ),
+        );
+      },
     );
+  }
+
+  void _openBanner(EotBanner banner) {
+    if (banner.eventId.isNotEmpty) {
+      final event = widget.events.where((value) => value.id == banner.eventId).firstOrNull;
+      if (event != null) {
+        showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (_) => EotEventDetailSheet(
+            event: event,
+            isSaved: widget.savedIds.contains(event.id),
+            onToggleSaved: () => widget.onToggleSaved(event),
+          ),
+        );
+        return;
+      }
+    }
+    final uri = Uri.tryParse(banner.linkUrl);
+    if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http')) {
+      launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
   }
 
   @override
@@ -154,6 +201,23 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           const SizedBox(height: 12),
           const Text('Concerts, festivals, DJ nights and experiences worth showing up for.',
               style: TextStyle(color: EotTheme.muted, fontSize: 15, height: 1.55)),
+          if (!_showArchive && widget.banners.isNotEmpty) ...[
+            const SizedBox(height: 21),
+            SizedBox(
+              height: 158,
+              child: PageView.builder(
+                itemCount: widget.banners.length,
+                controller: PageController(viewportFraction: .94),
+                itemBuilder: (context, index) => Padding(
+                  padding: const EdgeInsets.only(right: 10),
+                  child: _PromoBannerCard(
+                    banner: widget.banners[index],
+                    onTap: () => _openBanner(widget.banners[index]),
+                  ),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 25),
           LayoutBuilder(builder: (context, constraints) {
             final wide = constraints.maxWidth > 560;
@@ -166,12 +230,16 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 prefixIcon: Icon(Icons.search_rounded),
               ),
             );
+            final cityOptions = <String>{
+              ...widget.cities,
+              if (_showArchive) ..._archivedEvents.map((event) => event.city).where((value) => value.isNotEmpty),
+            }.toList()..sort();
             final city = DropdownButtonFormField<String>(
               initialValue: _city,
               isExpanded: true,
               decoration: const InputDecoration(prefixIcon: Icon(Icons.location_on_outlined)),
               dropdownColor: EotTheme.raised,
-              items: ['All cities', ...widget.cities.toSet().toList()..sort()]
+              items: ['All cities', ...cityOptions]
                   .map((name) => DropdownMenuItem(value: name, child: Text(name, overflow: TextOverflow.ellipsis)))
                   .toList(),
               onChanged: (value) => setState(() => _city = value ?? 'All cities'),
@@ -257,10 +325,26 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 separatorBuilder: (_, __) => const SizedBox(width: 10),
                 itemBuilder: (context, index) => _ArtistMiniCard(
                   artist: widget.artists[index],
+                  isFollowing: widget.followedArtistIds.contains(widget.artists[index].id),
                   onTap: () => _showArtist(context, widget.artists[index]),
                 ),
               ),
             ),
+          ],
+          if (!_showArchive) ...[
+            for (final artist in widget.artists.where((artist) => widget.followedArtistIds.contains(artist.id)))
+              if (_eventsForArtist(artist).isNotEmpty) ...[
+                const SizedBox(height: 25),
+                _SectionHeading(eyebrow: 'YOUR ARTIST RADAR', title: artist.name),
+                const SizedBox(height: 10),
+                for (final event in _eventsForArtist(artist))
+                  EotEventCard(
+                    key: ValueKey('followed-${artist.id}-${event.id}'),
+                    event: event,
+                    isSaved: widget.savedIds.contains(event.id),
+                    onToggleSaved: () => widget.onToggleSaved(event),
+                  ),
+              ],
           ],
           if (tours.isNotEmpty) ...[
             const SizedBox(height: 27),
@@ -328,6 +412,83 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   }
 }
 
+class _PromoBannerCard extends StatelessWidget {
+  const _PromoBannerCard({required this.banner, required this.onTap});
+  final EotBanner banner;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: EotTheme.panel,
+    borderRadius: BorderRadius.circular(18),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (banner.imageUrl.isNotEmpty)
+            Image.network(
+              banner.imageUrl,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => const _BannerFallback(),
+              loadingBuilder: (context, child, progress) => progress == null ? child : const _BannerFallback(),
+            )
+          else
+            const _BannerFallback(),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0x0008070D), Color(0xC908070D), Color(0xF208070D)],
+                stops: [0, .52, 1],
+              ),
+            ),
+          ),
+          Positioned(
+            left: 15,
+            right: 15,
+            bottom: 13,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('EVENTS ON TRACK', style: TextStyle(color: EotTheme.purple, fontSize: 8, letterSpacing: 1.5, fontWeight: FontWeight.w900)),
+                if (banner.title.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(banner.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: EotTheme.silver, fontSize: 16, fontWeight: FontWeight.w900)),
+                ],
+                if (banner.subtitle.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(banner.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFD1C7DA), fontSize: 10)),
+                ],
+              ],
+            ),
+          ),
+          if (banner.linkType != 'none' || banner.linkUrl.isNotEmpty || banner.eventId.isNotEmpty)
+            const Positioned(
+              top: 11,
+              right: 11,
+              child: Icon(Icons.arrow_outward_rounded, color: Colors.white, size: 17),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _BannerFallback extends StatelessWidget {
+  const _BannerFallback();
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3C2653), Color(0xFF110D19)]),
+    ),
+    alignment: Alignment.center,
+    child: const Icon(Icons.confirmation_number_outlined, color: EotTheme.purple, size: 34),
+  );
+}
+
 class _HeroTitle extends StatelessWidget {
   const _HeroTitle();
   @override
@@ -365,8 +526,9 @@ class _SectionHeading extends StatelessWidget {
 }
 
 class _ArtistMiniCard extends StatelessWidget {
-  const _ArtistMiniCard({required this.artist, required this.onTap});
+  const _ArtistMiniCard({required this.artist, required this.isFollowing, required this.onTap});
   final EotArtist artist;
+  final bool isFollowing;
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Material(
@@ -389,8 +551,8 @@ class _ArtistMiniCard extends StatelessWidget {
             Expanded(child: Text(artist.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11))),
             if (artist.verified) const Icon(Icons.verified_rounded, size: 12, color: EotTheme.purple),
           ]),
-          Text(artist.genre.isEmpty ? (artist.verified ? 'Verified by EOT' : 'Artist') : artist.genre,
-              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: EotTheme.muted, fontSize: 9)),
+          Text(isFollowing ? 'FOLLOWING · ${artist.genre.isEmpty ? 'ARTIST' : artist.genre}' : (artist.genre.isEmpty ? (artist.verified ? 'Verified by EOT' : 'Artist') : artist.genre),
+              maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: isFollowing ? EotTheme.purple : EotTheme.muted, fontSize: 9, fontWeight: isFollowing ? FontWeight.w800 : FontWeight.w500)),
         ]),
       ),
     ),
@@ -403,11 +565,15 @@ class _ArtistDetailSheet extends StatelessWidget {
     required this.fallback,
     required this.savedIds,
     required this.onToggleSaved,
+    required this.isFollowing,
+    required this.onToggleFollow,
   });
   final Future<EotArtistDetail?> future;
   final EotArtist fallback;
   final Set<String> savedIds;
   final Future<void> Function(EotEvent event) onToggleSaved;
+  final bool isFollowing;
+  final VoidCallback onToggleFollow;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -447,6 +613,15 @@ class _ArtistDetailSheet extends StatelessWidget {
               const SizedBox(height: 16),
               Text(artist.bio, style: const TextStyle(color: EotTheme.silver, fontSize: 12, height: 1.55)),
             ],
+            const SizedBox(height: 14),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.icon(
+                onPressed: onToggleFollow,
+                icon: Icon(isFollowing ? Icons.check_rounded : Icons.person_add_alt_1_rounded, size: 16),
+                label: Text(isFollowing ? 'Following' : 'Follow artist'),
+              ),
+            ),
             if (artist.websiteUrl.isNotEmpty || artist.instagramUrl.isNotEmpty) ...[
               const SizedBox(height: 14),
               Wrap(spacing: 8, runSpacing: 8, children: [
