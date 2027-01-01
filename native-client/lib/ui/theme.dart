@@ -27,8 +27,8 @@ class EotTheme {
       scaffoldBackgroundColor: ink,
       dividerColor: border,
       cardColor: panel,
-      splashColor: purple.withOpacity(.10),
-      highlightColor: purple.withOpacity(.04),
+      splashColor: purple.withValues(alpha: .10),
+      highlightColor: purple.withValues(alpha: .04),
       textSelectionTheme: const TextSelectionThemeData(
         cursorColor: purple,
         selectionColor: Color(0x557F55B5),
