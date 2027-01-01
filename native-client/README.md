@@ -17,6 +17,7 @@ This folder is the source for a genuine native-rendered EOT application for iOS,
 - Compressed local catalogue cache for offline reading. The cached catalogue is restored at launch and reconciled with the live server when connectivity returns.
 - Device-local Saved items with event snapshots. A saved event remains visible when it disappears from the active upcoming feed.
 - Public weekly achievement leaderboard data from the EOT Worker.
+- A Past Events view backed by the read-only archived-events API, with pagination and explicit archived labels.
 
 ## Single source of truth
 
@@ -38,7 +39,7 @@ Key endpoints:
 
 The EOT Worker already archives expired published events on its scheduled India-time job. The native client never decides archive status from a device clock. Because the active event endpoints return published events only, the next reconciliation naturally removes server-archived events from Discover/upcoming lists. Saved references remain visible with a "not in upcoming feed" note.
 
-A separate public archive-history endpoint has not been verified, so this app does not invent one or expose archived/withdrawn records as a public archive screen.
+The Past Events screen reads `GET /api/events/archive` and shows only records whose server status is `archived`. Draft, hidden and cancelled records are not included. The app uses the server's archive state and never decides archive status from the device clock.
 
 ## Account, points and saved-list sync — not yet complete
 
