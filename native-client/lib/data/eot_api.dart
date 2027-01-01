@@ -40,6 +40,7 @@ class EotApi {
       _getMap('/api/app-sync'),
       _getMap('/api/events'),
       _getMap('/api/artists'),
+      _getMap('/api/banners'),
     ]);
     final base = results[0];
     if (base == null || base['ok'] != true) {
@@ -47,10 +48,12 @@ class EotApi {
     }
     final enrichedEvents = results[1]?['events'];
     final enrichedArtists = results[2]?['artists'];
+    final banners = results[3]?['banners'];
     final merged = <String, dynamic>{
       ...base,
       if (enrichedEvents is List) 'events': enrichedEvents,
       if (enrichedArtists is List) 'artists': enrichedArtists,
+      if (banners is List) 'banners': banners,
     };
     return EotSyncData.fromJson(merged);
   }
