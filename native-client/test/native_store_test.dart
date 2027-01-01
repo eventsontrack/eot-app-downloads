@@ -138,6 +138,32 @@ void main() {
     expect(cached.nextOffset, isNull);
   });
 
+  test('weekly leaderboard is cached and restored for offline viewing', () async {
+    final store = NativeStore();
+    final board = EotWeeklyLeaderboard.fromJson({
+      'weekStart': '2026-12-28',
+      'weekEnd': '2027-01-03',
+      'status': 'finalized',
+      'leaderboard': [
+        {'rank': 1, 'displayName': 'EOT Member One', 'points': 120},
+        {'rank': 2, 'displayName': 'EOT Member Two', 'points': 90},
+      ],
+      'winners': [
+        {'rank': 1, 'displayName': 'EOT Member One', 'points': 120},
+      ],
+      'updatedAt': '2027-01-01T15:00:00Z',
+    });
+
+    await store.saveWeeklyLeaderboard(board);
+    final cached = await store.cachedWeeklyLeaderboard();
+    expect(cached, isNotNull);
+    expect(cached!.weekStart, '2026-12-28');
+    expect(cached.leaderboard.first.displayName, 'EOT Member One');
+    expect(cached.leaderboard.first.points, 120);
+    expect(cached.winners.single.rank, 1);
+    expect(cached.updatedAt, DateTime.parse('2027-01-01T15:00:00Z'));
+  });
+
   test('corrupt catalogue cache is ignored safely', () async {
     SharedPreferences.setMockInitialValues({
       'eot.catalogue.snapshot.gzip.v1': '{"schema_version":1,"payload_gzip_base64":"bad-data","cached_at":"2027-01-01T00:00:00Z"}',
