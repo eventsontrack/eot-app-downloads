@@ -87,7 +87,16 @@ The existing server-side archive system is already enabled in production:
 
 `GET /api/app-sync` deliberately returns only `status='published'` events. Therefore, after the scheduled archive runs, a native app's next reconciliation naturally removes the expired event from the active/upcoming catalogue. The client must not archive events locally or use its device timezone to decide archive status.
 
-There is not currently a confirmed public archive-history endpoint. Do not invent one. A separate past-events archive screen would need a deliberately designed, read-only API route before it can display archived records.
+A read-only public archive-history endpoint is now available:
+
+`GET /api/events/archive?limit=40&offset=0`
+
+- Returns only records whose canonical database `status='archived'`; it does not expose drafts, hidden, deleted or cancelled records.
+- Supports `limit` from 1 to 100 and a non-negative `offset`.
+- Response includes `ok`, `events[]`, `total`, `limit`, `offset`, `nextOffset` (null when complete), and `generated_at`.
+- Each event is normalized through the same `safeEvent` mapper as the active feed, preserving event ID, dates, artists, tags/tour metadata, poster and ticket fields.
+- Native clients display archived records in Past Events, paginate using `nextOffset`, and keep them separate from the upcoming catalogue. They must never mark an event archived using the device clock.
+- This route is read-only; only the scheduled Worker archive routine or an authorized admin operation changes event status.
 
 ## Accounts, profiles, points and achievements — security gate
 
