@@ -86,6 +86,48 @@ void main() {
     });
   });
 
+  test('round-trips a full catalogue snapshot for offline cache', () {
+    final original = EotSyncData.fromJson({
+      'ok': true,
+      'generated_at': '2027-01-01T12:00:00Z',
+      'changed_at': '2027-01-01T11:59:00Z',
+      'events': [{
+        'id': 'cache-event',
+        'title': 'Offline Tour Stop',
+        'event_date': '2027-02-10',
+        'city': 'Guwahati',
+        'artists': ['Artist One', 'Artist Two'],
+        'tags': ['eot_tour_id:tour-cache', 'eot_tour_name:Cached Tour'],
+        'ticket_url': 'https://tickets.example/offline',
+      }],
+      'artists': [{
+        'id': 'cache-artist',
+        'name': 'Artist One',
+        'is_verified': true,
+        'verification_label': 'Verified by EOT',
+      }],
+      'cities': [{'id': 'city-1', 'name': 'Guwahati'}],
+      'announcements': [{
+        'id': 'notice-1',
+        'title': 'EOT update',
+        'message': 'Saved to local cache',
+        'created_at': '2027-01-01T10:00:00Z',
+      }],
+    });
+
+    final restored = EotSyncData.fromJson(original.toJson());
+    expect(restored.events.single.id, 'cache-event');
+    expect(restored.events.single.artists, ['Artist One', 'Artist Two']);
+    expect(restored.events.single.tourId, 'tour-cache');
+    expect(restored.events.single.ticketUrl, 'https://tickets.example/offline');
+    expect(restored.artists.single.verified, isTrue);
+    expect(restored.artists.single.verificationLabel, 'Verified by EOT');
+    expect(restored.cities, ['Guwahati']);
+    expect(restored.announcements.single.message, 'Saved to local cache');
+    expect(restored.generatedAt, original.generatedAt);
+    expect(restored.changedAt, original.changedAt);
+  });
+
   test('maps app sync catalogue and metadata', () {
     final data = EotSyncData.fromJson({
       'ok': true,
