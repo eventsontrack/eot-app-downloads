@@ -10,6 +10,11 @@ on:
       - "native-client/pubspec.yaml"
       - "native-client/analysis_options.yaml"
       - "native-client/README.md"
+      - "native-client/tooling/**"
+      - "native-client/assets/branding/**"
+      - "native-client/ios/**"
+      - "native-client/macos/**"
+      - "native-client/windows/**"
       - ".github/workflows/native-client-checks.yml"
   pull_request:
     branches:
@@ -20,11 +25,16 @@ on:
       - "native-client/pubspec.yaml"
       - "native-client/analysis_options.yaml"
       - "native-client/README.md"
+      - "native-client/tooling/**"
+      - "native-client/assets/branding/**"
+      - "native-client/ios/**"
+      - "native-client/macos/**"
+      - "native-client/windows/**"
       - ".github/workflows/native-client-checks.yml"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: eot-native-source-${{ github.ref }}
@@ -32,7 +42,7 @@ concurrency:
 
 jobs:
   analyze-and-test:
-    name: Flutter source analysis and tests (no app packaging)
+    name: Flutter source checks and branding assets (no app packaging)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -47,42 +57,63 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Verify native project scaffolds exist
+      - name: Verify native project scaffolds
         working-directory: .
         run: |
           test -f native-client/ios/Runner.xcodeproj/project.pbxproj
           test -f native-client/macos/Runner.xcodeproj/project.pbxproj
           test -f native-client/windows/CMakeLists.txt
+          test -f native-client/assets/branding/eot-app-icon-256.png
+          test -f native-client/tooling/generate_platform_icons.py
 
       - name: Validate Apple metadata and Windows product settings
         run: |
           python - <<'PY'
+          import plistlib
           import xml.etree.ElementTree as ET
-          files = [
-              "ios/Runner/Info.plist",
+          from pathlib import Path
+
+          xml_files = [
               "ios/Runner/Base.lproj/LaunchScreen.storyboard",
               "ios/Runner/Base.lproj/Main.storyboard",
-              "macos/Runner/Info.plist",
               "macos/Runner/Base.lproj/MainMenu.xib",
           ]
-          for path in files:
+          for path in xml_files:
               ET.parse(path)
               print(f"XML OK: {path}")
 
-          with open("ios/Runner.xcodeproj/project.pbxproj", encoding="utf-8") as f:
-              ios_project = f.read()
-          with open("macos/Runner/Configs/AppInfo.xcconfig", encoding="utf-8") as f:
-              mac_settings = f.read()
-          with open("windows/CMakeLists.txt", encoding="utf-8") as f:
-              windows_cmake = f.read()
-          with open("windows/runner/main.cpp", encoding="utf-8") as f:
-              windows_main = f.read()
+          for path in ("ios/Runner/Info.plist", "macos/Runner/Info.plist"):
+              with open(path, "rb") as stream:
+                  plist = plistlib.load(stream)
+              assert plist.get("CFBundleDisplayName", plist.get("CFBundleName")) == "Events On Track"
+              print(f"PLIST OK: {path}")
+
+          with open("macos/Runner/Info.plist", "rb") as stream:
+              mac_info = plistlib.load(stream)
+          assert mac_info.get("CFBundleIconFile") == "AppIcon", mac_info.get("CFBundleIconFile")
+
+          for path in ("macos/Runner/DebugProfile.entitlements", "macos/Runner/Release.entitlements"):
+              with open(path, "rb") as stream:
+                  entitlements = plistlib.load(stream)
+              assert entitlements.get("com.apple.security.app-sandbox") is True
+              assert entitlements.get("com.apple.security.network.client") is True
+              print(f"NETWORK CLIENT ENTITLEMENT OK: {path}")
+
+          with open("ios/Runner.xcodeproj/project.pbxproj", encoding="utf-8") as stream:
+              ios_project = stream.read()
+          with open("macos/Runner/Configs/AppInfo.xcconfig", encoding="utf-8") as stream:
+              mac_settings = stream.read()
+          with open("windows/CMakeLists.txt", encoding="utf-8") as stream:
+              windows_cmake = stream.read()
+          with open("windows/runner/main.cpp", encoding="utf-8") as stream:
+              windows_main = stream.read()
 
           assert "PRODUCT_BUNDLE_IDENTIFIER = in.eventsontrack.app" in ios_project
           assert "PRODUCT_BUNDLE_IDENTIFIER = in.eventsontrack.app" in mac_settings
           assert 'set(BINARY_NAME "EventsOnTrack")' in windows_cmake
           assert 'window.Create(L"Events On Track"' in windows_main
-          print("EOT platform identifiers and product labels OK")
+          assert "image=\"LaunchImage\"" in Path("ios/Runner/Base.lproj/LaunchScreen.storyboard").read_text(encoding="utf-8")
+          print("EOT Apple identifiers, launch branding and Windows product metadata OK")
           PY
 
       - name: Enforce no-WebView native UI
@@ -101,23 +132,29 @@ jobs:
           )
           candidates = [Path("native-client/pubspec.yaml")]
           candidates.extend(Path("native-client/lib").rglob("*.dart"))
+          for platform in ("ios", "macos", "windows"):
+              candidates.extend(
+                  path for path in Path("native-client", platform).rglob("*")
+                  if path.is_file() and path.suffix.lower() in {".swift", ".m", ".mm", ".h", ".cpp", ".cc", ".pbxproj", ".rc", ".cmake"}
+              )
           matches = []
           for path in candidates:
-              content = path.read_text(encoding="utf-8")
+              content = path.read_text(encoding="utf-8", errors="replace")
               found = [token for token in forbidden_tokens if token.lower() in content.lower()]
               if found:
                   matches.append(f"{path}: {', '.join(found)}")
           if matches:
               raise SystemExit("Embedded WebView code/dependency detected: " + "; ".join(matches))
-          print("No WebView dependencies or UI classes detected.")
+          print("No WebView dependencies or platform WebView classes detected.")
           PY
 
       - name: Smoke-test the live EOT archive API
-        continue-on-error: true
         working-directory: .
         run: |
           python - <<'PY'
           import json
+          import time
+          import urllib.error
           import urllib.request
 
           url = "https://eot-audience-app.eventsontrack-team.workers.dev/api/events/archive?limit=3&offset=0"
@@ -128,15 +165,23 @@ jobs:
               "Referer": "https://events-on-track.floot.app/",
               "User-Agent": "Mozilla/5.0 (compatible; EOT-Native-Source-Checks/1.0)",
           })
-          try:
-              with urllib.request.urlopen(request, timeout=25) as response:
-                  assert response.status == 200, f"Unexpected HTTP status: {response.status}"
-                  data = json.load(response)
-          except urllib.error.HTTPError as error:
-              body = error.read().decode("utf-8", errors="replace")[:1200]
-              print(f"Archive endpoint HTTP {error.code}; headers={dict(error.headers)}; body={body}")
-              raise
 
+          data = None
+          last_error = None
+          for attempt in range(3):
+              try:
+                  with urllib.request.urlopen(request, timeout=25) as response:
+                      assert response.status == 200, f"Unexpected HTTP status: {response.status}"
+                      data = json.load(response)
+                  break
+              except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as error:
+                  last_error = error
+                  if attempt == 2:
+                      raise
+                  print(f"Archive API attempt {attempt + 1} failed: {error}; retrying.")
+                  time.sleep(3 * (attempt + 1))
+
+          assert data is not None, f"Archive API did not return JSON: {last_error}"
           assert data.get("ok") is True, f"Archive API did not return ok=true: {data}"
           assert isinstance(data.get("events"), list), "Archive API events must be a list"
           assert isinstance(data.get("total"), int), "Archive API total must be an integer"
@@ -159,5 +204,69 @@ jobs:
       - name: Run native-client unit tests
         run: flutter test
 
-# This workflow performs source checks only. It does not generate platform projects,
-# run flutter build, compile installers, invoke Floot, or consume any EOT native build allowance.
+      - name: Install icon generator dependency
+        run: python -m pip install --disable-pip-version-check pillow
+
+      - name: Generate official EOT native icon assets
+        run: python tooling/generate_platform_icons.py
+
+      - name: Validate generated native icon dimensions
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from PIL import Image
+
+          def validate_catalog(catalog: Path) -> int:
+              manifest = json.loads((catalog / "Contents.json").read_text(encoding="utf-8"))
+              count = 0
+              for entry in manifest.get("images", []):
+                  filename = entry.get("filename")
+                  if not filename:
+                      continue
+                  logical = entry.get("size")
+                  scale = float(entry.get("scale", "1x").rstrip("x"))
+                  width, height = (float(value) for value in logical.lower().split("x"))
+                  expected = (round(width * scale), round(height * scale))
+                  path = catalog / filename
+                  assert path.is_file(), f"Missing icon: {path}"
+                  with Image.open(path) as image:
+                      assert image.size == expected, f"{path}: expected {expected}, got {image.size}"
+                      assert image.format == "PNG", f"{path}: expected PNG, got {image.format}"
+                  count += 1
+              return count
+
+          ios_count = validate_catalog(Path("ios/Runner/Assets.xcassets/AppIcon.appiconset"))
+          mac_count = validate_catalog(Path("macos/Runner/Assets.xcassets/AppIcon.appiconset"))
+          for filename, size in (("LaunchImage.png", 120), ("LaunchImage@2x.png", 240), ("LaunchImage@3x.png", 360)):
+              path = Path("ios/Runner/Assets.xcassets/LaunchImage.imageset") / filename
+              with Image.open(path) as image:
+                  assert image.size == (size, size), f"{path}: unexpected launch icon size {image.size}"
+
+          with Image.open("windows/runner/resources/app_icon.ico") as icon:
+              assert icon.format == "ICO"
+              sizes = icon.ico.sizes()
+              required = {(16,16), (24,24), (32,32), (48,48), (64,64), (128,128), (256,256)}
+              assert required.issubset(sizes), f"Windows icon sizes missing: {required - sizes}"
+
+          print(f"Validated {ios_count} iOS icons, {mac_count} macOS icons, 3 launch images and multi-resolution Windows ICO.")
+          PY
+
+      - name: Commit generated icon assets
+        if: github.event_name == 'push' && github.ref == 'refs/heads/native-client-preparation'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ios/Runner/Assets.xcassets/AppIcon.appiconset
+          git add ios/Runner/Assets.xcassets/LaunchImage.imageset
+          git add macos/Runner/Assets.xcassets/AppIcon.appiconset
+          git add windows/runner/resources/app_icon.ico
+          if ! git diff --cached --quiet; then
+            git commit -m "ci: generate official EOT native icon assets"
+            git push
+          else
+            echo "Generated EOT icon assets already match the official source."
+          fi
+
+# Source checks and image asset generation only. This workflow does not run
+# flutter build, compile app binaries/installers, or consume either native build slot.

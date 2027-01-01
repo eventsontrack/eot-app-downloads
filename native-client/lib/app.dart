@@ -303,14 +303,33 @@ class _TopBar extends StatelessWidget {
       decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: EotTheme.border, width: .6))),
       child: Row(
         children: [
-          Container(
-            width: 43, height: 43,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(13),
-              gradient: const LinearGradient(colors: [Color(0xFFCFB9F2), Color(0xFF6C587F)]),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(13),
+            child: Image.asset(
+              'assets/branding/eot-app-icon-256.png',
+              width: 43,
+              height: 43,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => Container(
+                width: 43,
+                height: 43,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Color(0xFFCFB9F2), Color(0xFF6C587F)],
+                  ),
+                ),
+                child: const Text(
+                  'E',
+                  style: TextStyle(
+                    color: Color(0xFF17101E),
+                    fontSize: 30,
+                    fontWeight: FontWeight.w600,
+                    fontFamily: 'serif',
+                  ),
+                ),
+              ),
             ),
-            alignment: Alignment.center,
-            child: const Text('E', style: TextStyle(color: Color(0xFF17101E), fontSize: 30, fontWeight: FontWeight.w600, fontFamily: 'serif')),
           ),
           const SizedBox(width: 12),
           const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

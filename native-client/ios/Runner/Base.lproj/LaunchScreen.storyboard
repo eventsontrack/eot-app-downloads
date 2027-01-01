@@ -15,6 +15,13 @@
                     <view key="view" contentMode="scaleToFill" id="Ze5-6b-2t3">
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
+                            <imageView opaque="NO" clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="LaunchImage" translatesAutoresizingMaskIntoConstraints="NO" id="eot-launch-icon">
+                                <rect key="frame" x="0.0" y="0.0" width="88" height="88"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="88" id="eot-icon-width"/>
+                                    <constraint firstAttribute="height" constant="88" id="eot-icon-height"/>
+                                </constraints>
+                            </imageView>
                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="EVENTS ON TRACK" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="eot-brand">
                                 <fontDescription key="fontDescription" type="system" weight="bold" pointSize="20"/>
                                 <color key="textColor" red="0.91" green="0.88" blue="0.94" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
@@ -26,8 +33,10 @@
                         </subviews>
                         <color key="backgroundColor" red="0.027" green="0.024" blue="0.039" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
+                            <constraint firstItem="eot-launch-icon" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="eot-icon-x"/>
+                            <constraint firstItem="eot-launch-icon" firstAttribute="centerY" secondItem="Ze5-6b-2t3" secondAttribute="centerY" constant="-58" id="eot-icon-y"/>
                             <constraint firstItem="eot-brand" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="eot-brand-x"/>
-                            <constraint firstItem="eot-brand" firstAttribute="centerY" secondItem="Ze5-6b-2t3" secondAttribute="centerY" constant="-12" id="eot-brand-y"/>
+                            <constraint firstItem="eot-brand" firstAttribute="top" secondItem="eot-launch-icon" secondAttribute="bottom" constant="15" id="eot-brand-top"/>
                             <constraint firstItem="eot-tagline" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="eot-tag-x"/>
                             <constraint firstItem="eot-tagline" firstAttribute="top" secondItem="eot-brand" secondAttribute="bottom" constant="9" id="eot-tag-y"/>
                         </constraints>

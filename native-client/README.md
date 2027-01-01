@@ -63,7 +63,7 @@ The ios/, macos/ and windows/ folders are generated Flutter project scaffolds an
 
 Bundle identifier: in.eventsontrack.app
 
-The EOT official app icon must be used in every platform icon set before release. Do not publish generic Flutter placeholder artwork as EOT branding.
+The supplied official EOT app mark is stored at `assets/branding/eot-app-icon-256.png`. The tooling script `tooling/generate_platform_icons.py` derives all iOS and macOS asset-catalog sizes, iOS launch image sizes and the Windows ICO from that exact source. GitHub Actions regenerates and commits those image assets when the source changes. The mobile app header and iOS launch screen use the same EOT mark. Do not substitute generic Flutter placeholder artwork.
 
 ## Run source checks
 
