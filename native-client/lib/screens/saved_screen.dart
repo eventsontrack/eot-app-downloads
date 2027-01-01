@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/models.dart';
 import '../ui/theme.dart';
 import '../widgets/event_card.dart';
+import '../widgets/content_frame.dart';
 
 class SavedScreen extends StatelessWidget {
   const SavedScreen({
@@ -22,7 +23,7 @@ class SavedScreen extends StatelessWidget {
     final current = {for (final e in currentEvents) e.id: e};
     final events = ids.map((id) => current[id] ?? snapshots[id]).whereType<EotEvent>().toList()
       ..sort((a, b) => (a.eventDate ?? DateTime(9999)).compareTo(b.eventDate ?? DateTime(9999)));
-    return ListView(
+    return EotContentFrame(child: ListView(
       key: const PageStorageKey('saved-list'),
       padding: const EdgeInsets.fromLTRB(20, 26, 20, 30),
       children: [
@@ -52,6 +53,6 @@ class SavedScreen extends StatelessWidget {
               onToggleSaved: () => onToggleSaved(event),
             ),
       ],
-    );
+    ));
   }
 }
