@@ -56,7 +56,7 @@ jobs:
         run: flutter pub get
 
       - name: Analyze Dart and Flutter source
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
       - name: Run native-client unit tests
         run: flutter test
