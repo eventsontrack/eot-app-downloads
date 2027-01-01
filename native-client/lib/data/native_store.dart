@@ -1,10 +1,19 @@
 import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'models.dart';
+
+class CachedEotCatalogue {
+  const CachedEotCatalogue({required this.data, required this.cachedAt});
+  final EotSyncData data;
+  final DateTime cachedAt;
+}
 
 class NativeStore {
   static const _savedIdsKey = 'eot.saved.event.ids.v1';
   static const _savedSnapshotsKey = 'eot.saved.event.snapshots.v1';
+  static const _catalogueKey = 'eot.catalogue.snapshot.gzip.v1';
 
   Future<Set<String>> savedIds() async {
     final prefs = await SharedPreferences.getInstance();
@@ -18,7 +27,10 @@ class NativeStore {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map) return {};
-      return decoded.map((key, value) => MapEntry(key.toString(), EotEvent.fromJson(Map<String, dynamic>.from(value as Map))));
+      return decoded.map((key, value) => MapEntry(
+            key.toString(),
+            EotEvent.fromJson(Map<String, dynamic>.from(value as Map)),
+          ));
     } catch (_) {
       return {};
     }
@@ -29,7 +41,10 @@ class NativeStore {
     final ids = (prefs.getStringList(_savedIdsKey) ?? <String>[]).toSet()..add(event.id);
     final snapshots = await savedSnapshots()..[event.id] = event;
     await prefs.setStringList(_savedIdsKey, ids.toList()..sort());
-    await prefs.setString(_savedSnapshotsKey, jsonEncode(snapshots.map((key, value) => MapEntry(key, value.toJson()))));
+    await prefs.setString(
+      _savedSnapshotsKey,
+      jsonEncode(snapshots.map((key, value) => MapEntry(key, value.toJson()))),
+    );
   }
 
   Future<void> remove(String eventId) async {
@@ -37,7 +52,10 @@ class NativeStore {
     final ids = (prefs.getStringList(_savedIdsKey) ?? <String>[]).toSet()..remove(eventId);
     final snapshots = await savedSnapshots()..remove(eventId);
     await prefs.setStringList(_savedIdsKey, ids.toList()..sort());
-    await prefs.setString(_savedSnapshotsKey, jsonEncode(snapshots.map((key, value) => MapEntry(key, value.toJson()))));
+    await prefs.setString(
+      _savedSnapshotsKey,
+      jsonEncode(snapshots.map((key, value) => MapEntry(key, value.toJson()))),
+    );
   }
 
   Future<void> refreshSnapshots(List<EotEvent> currentEvents) async {
@@ -48,6 +66,46 @@ class NativeStore {
     for (final event in currentEvents) {
       if (ids.contains(event.id)) snapshots[event.id] = event;
     }
-    await prefs.setString(_savedSnapshotsKey, jsonEncode(snapshots.map((key, value) => MapEntry(key, value.toJson()))));
+    await prefs.setString(
+      _savedSnapshotsKey,
+      jsonEncode(snapshots.map((key, value) => MapEntry(key, value.toJson()))),
+    );
+  }
+
+  Future<void> saveCatalogue(EotSyncData data) async {
+    final prefs = await SharedPreferences.getInstance();
+    final payload = jsonEncode(data.toJson());
+    final compressed = gzip.encode(utf8.encode(payload));
+    final encoded = base64Encode(compressed);
+    final envelope = jsonEncode({
+      'cached_at': DateTime.now().toUtc().toIso8601String(),
+      'payload_gzip_base64': encoded,
+      'schema_version': 1,
+    });
+    await prefs.setString(_catalogueKey, envelope);
+  }
+
+  Future<CachedEotCatalogue?> cachedCatalogue() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_catalogueKey);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final envelope = jsonDecode(raw);
+      if (envelope is! Map || envelope['schema_version'] != 1) return null;
+      final encoded = envelope['payload_gzip_base64'];
+      if (encoded is! String || encoded.isEmpty) return null;
+      final bytes = gzip.decode(base64Decode(encoded));
+      final decoded = jsonDecode(utf8.decode(bytes));
+      if (decoded is! Map) return null;
+      final data = EotSyncData.fromJson(Map<String, dynamic>.from(decoded));
+      final cachedAt = DateTime.tryParse(envelope['cached_at']?.toString() ?? '');
+      if (data.events.isEmpty && data.artists.isEmpty && data.announcements.isEmpty) return null;
+      return CachedEotCatalogue(
+        data: data,
+        cachedAt: cachedAt ?? data.generatedAt ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+      );
+    } catch (_) {
+      return null;
+    }
   }
 }
