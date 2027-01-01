@@ -55,6 +55,16 @@ class EotApi {
     return EotSyncData.fromJson(merged);
   }
 
+  Future<EotArchivedPage> fetchArchivedEvents({int limit = 40, int offset = 0}) async {
+    final safeLimit = limit.clamp(1, 100);
+    final safeOffset = offset < 0 ? 0 : offset;
+    final result = await _getMap('/api/events/archive?limit=$safeLimit&offset=$safeOffset');
+    if (result == null || result['ok'] != true) {
+      throw const EotApiException('Archived EOT events could not be loaded.');
+    }
+    return EotArchivedPage.fromJson(result);
+  }
+
   Future<EotArtistDetail?> fetchArtistDetail(EotArtist artist) async {
     final key = artist.id.isNotEmpty ? artist.id : artist.slug;
     if (key.isEmpty) return null;
