@@ -113,6 +113,7 @@ jobs:
           PY
 
       - name: Smoke-test the live EOT archive API
+        continue-on-error: true
         working-directory: .
         run: |
           python - <<'PY'
