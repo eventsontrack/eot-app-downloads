@@ -23,4 +23,4 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/branding/eot-app-icon-256.png
+    - assets/branding/eot-app-icon-256.webp

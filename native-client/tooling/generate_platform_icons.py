@@ -46,7 +46,7 @@ def render_asset_catalog(source: Image.Image, catalog: Path) -> int:
 
 
 def generate(root: Path) -> None:
-    source_path = root / "assets/branding/eot-app-icon-256.png"
+    source_path = root / "assets/branding/eot-app-icon-256.webp"
     if not source_path.is_file():
         raise FileNotFoundError(f"Official EOT icon source not found: {source_path}")
 

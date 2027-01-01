@@ -70,7 +70,7 @@ jobs:
           test -f native-client/ios/Runner.xcodeproj/project.pbxproj
           test -f native-client/macos/Runner.xcodeproj/project.pbxproj
           test -f native-client/windows/CMakeLists.txt
-          test -f native-client/assets/branding/eot-app-icon-256.png
+          test -f native-client/assets/branding/eot-app-icon-256.webp
           test -f native-client/tooling/generate_platform_icons.py
 
       - name: Validate Apple metadata and Windows product settings
