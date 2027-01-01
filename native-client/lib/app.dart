@@ -87,6 +87,20 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
     _debounceTimer = Timer(const Duration(milliseconds: 500), _refresh);
   }
 
+  Future<EotArchivedPage> _loadArchivedPage(int offset) async {
+    try {
+      final page = await _api.fetchArchivedEvents(offset: offset);
+      await _store.saveArchivedPage(page);
+      return page;
+    } catch (error) {
+      if (offset == 0) {
+        final cached = await _store.cachedArchivedPage();
+        if (cached != null) return cached;
+      }
+      rethrow;
+    }
+  }
+
   Future<void> _refresh() async {
     if (_syncing) {
       _refreshQueued = true;
@@ -181,7 +195,7 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
         savedIds: _savedIds,
         onToggleSaved: _toggleSaved,
         onRefresh: _refresh,
-        onLoadArchived: (offset) => _api.fetchArchivedEvents(offset: offset),
+        onLoadArchived: _loadArchivedPage,
         loading: _loading,
         error: _error,
       ),
