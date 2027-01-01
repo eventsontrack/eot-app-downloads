@@ -11,12 +11,14 @@ This folder is the source for a genuine native-rendered EOT application for iOS,
 - Event detail sheets with event dates, multiple artists, venue, organiser, ticket partner, ticket opening and native share-sheet integration.
 - Artist cards that open live artist details and linked published events.
 - Explicit multi-city tour grouping using the EOT Admin Portal tags eot_tour_id: and eot_tour_name:. Stops are sorted by their actual event dates; tours are never inferred from artist names alone.
-- Cloud catalogue sync for events, artists, cities and announcements through the existing EOT Cloudflare Worker.
+- Cloud catalogue sync for events, artists, cities, announcements and published promotional banners through the existing EOT Cloudflare Worker.
 - Enriched event/artist responses for verification and organiser/ticketing profile metadata.
 - Realtime invalidation through the existing Worker WebSocket, reconnect/backoff, foreground refresh and a low-frequency polling fallback.
 - Compressed local catalogue cache for offline reading. The cached catalogue is restored at launch and reconciled with the live server when connectivity returns.
 - Compressed archived-history snapshot cache. Previously fetched past events remain readable offline and are refreshed from the server on the next successful connection.
 - Device-local Saved items with event snapshots. A saved event remains visible when it disappears from the active upcoming feed.
+- Device-local followed-artist radar with the next published events for each followed artist; this preference is not represented as account-synced until secure audience sign-in is available.
+- Cached public weekly leaderboard and winners for offline viewing; new totals and published winners reconcile from the Worker when online.
 - Public weekly achievement leaderboard data from the EOT Worker.
 - A Past Events view backed by the read-only archived-events API, with pagination and explicit archived labels.
 
@@ -32,9 +34,11 @@ Key endpoints:
 - GET /api/app-sync — published events, artists, active cities and announcements.
 - GET /api/events — enriched published event records.
 - GET /api/artists — published artist directory with EOT verification fields.
+- GET /api/banners — currently active published promotional banners.
+- GET /api/events/archive?limit=40&offset=0 — paginated archived event history, archived records only.
 - GET /api/artists/{id-or-slug} — artist details and linked published events.
 - GET /api/achievements/weekly — public weekly leaderboard/winners only.
-- GET /api/realtime?shard=0..15 — realtime invalidation channel. On a change message, the client fetches the canonical catalogue again.
+- GET /api/realtime?shard=0..15 — realtime invalidation channel. Event, artist, city, announcement and banner change messages trigger a canonical catalogue refresh.
 
 ## Event archiving
 
@@ -59,7 +63,7 @@ The ios/, macos/ and windows/ folders are generated Flutter project scaffolds an
 
 Bundle identifier: in.eventsontrack.app
 
-The official EOT icon artwork must be installed in the platform icon sets before release. The generated Flutter placeholder icons must not be published as EOT branding.
+The EOT official app icon must be used in every platform icon set before release. Do not publish generic Flutter placeholder artwork as EOT branding.
 
 ## Run source checks
 
