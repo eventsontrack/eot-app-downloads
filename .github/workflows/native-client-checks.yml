@@ -41,6 +41,9 @@ jobs:
       - name: Generate iOS, macOS and Windows platform project files
         run: flutter create --platforms=ios,macos,windows --project-name=eot_native --org=in.eventsontrack .
 
+      - name: Remove Flutter's generated placeholder test
+        run: rm -f test/widget_test.dart
+
       - name: Commit generated platform scaffolding
         working-directory: .
         run: |
