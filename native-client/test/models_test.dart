@@ -173,6 +173,43 @@ void main() {
     expect(data.events.map((event) => event.id), ['active']);
   });
 
+  test('maps paginated archived event history only', () {
+    final page = EotArchivedPage.fromJson({
+      'ok': true,
+      'total': 61,
+      'limit': 40,
+      'offset': 40,
+      'nextOffset': 60,
+      'generated_at': '2027-01-01T18:00:00Z',
+      'events': [
+        {
+          'id': 'archive-1',
+          'title': 'Past Festival',
+          'event_date': '2026-12-10',
+          'status': 'archived',
+          'tags': ['eot_tour_id:past-tour'],
+          'artists': ['Artist A', 'Artist B'],
+        },
+        {
+          'id': 'not-archived',
+          'title': 'Upcoming Event',
+          'event_date': '2027-02-10',
+          'status': 'published',
+        },
+      ],
+    });
+
+    expect(page.total, 61);
+    expect(page.limit, 40);
+    expect(page.offset, 40);
+    expect(page.nextOffset, 60);
+    expect(page.events, hasLength(1));
+    expect(page.events.single.status, 'archived');
+    expect(page.events.single.tourId, 'past-tour');
+    expect(page.events.single.artists, ['Artist A', 'Artist B']);
+    expect(page.generatedAt, isNotNull);
+  });
+
   test('maps app sync catalogue and metadata', () {
     final data = EotSyncData.fromJson({
       'ok': true,
