@@ -162,6 +162,7 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
       DiscoverScreen(
         events: data?.events ?? const [],
         artists: data?.artists ?? const [],
+        onOpenArtist: _api.fetchArtistDetail,
         cities: data?.cities ?? const [],
         savedIds: _savedIds,
         onToggleSaved: _toggleSaved,
