@@ -120,10 +120,21 @@ jobs:
           import urllib.request
 
           url = "https://eot-audience-app.eventsontrack-team.workers.dev/api/events/archive?limit=3&offset=0"
-          request = urllib.request.Request(url, headers={"Accept": "application/json", "Cache-Control": "no-cache"})
-          with urllib.request.urlopen(request, timeout=25) as response:
-              assert response.status == 200, f"Unexpected HTTP status: {response.status}"
-              data = json.load(response)
+          request = urllib.request.Request(url, headers={
+              "Accept": "application/json",
+              "Cache-Control": "no-cache",
+              "Origin": "https://events-on-track.floot.app",
+              "Referer": "https://events-on-track.floot.app/",
+              "User-Agent": "Mozilla/5.0 (compatible; EOT-Native-Source-Checks/1.0)",
+          })
+          try:
+              with urllib.request.urlopen(request, timeout=25) as response:
+                  assert response.status == 200, f"Unexpected HTTP status: {response.status}"
+                  data = json.load(response)
+          except urllib.error.HTTPError as error:
+              body = error.read().decode("utf-8", errors="replace")[:1200]
+              print(f"Archive endpoint HTTP {error.code}; headers={dict(error.headers)}; body={body}")
+              raise
 
           assert data.get("ok") is True, f"Archive API did not return ok=true: {data}"
           assert isinstance(data.get("events"), list), "Archive API events must be a list"
