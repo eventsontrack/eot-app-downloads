@@ -92,6 +92,12 @@ class EotArtist {
     instagramUrl: _clean(json['instagram_url']), featured: _truthy(json['featured']),
     verified: _truthy(json['is_verified']), verificationLabel: _clean(json['verification_label']),
   );
+
+  Map<String, dynamic> toJson() => {
+    'id': id, 'name': name, 'slug': slug, 'bio': bio, 'genre': genre,
+    'photo_url': photoUrl, 'website_url': websiteUrl, 'instagram_url': instagramUrl,
+    'featured': featured, 'is_verified': verified, 'verification_label': verificationLabel,
+  };
 }
 
 class EotAnnouncement {
@@ -104,6 +110,11 @@ class EotAnnouncement {
     kind: _clean(json['kind']).isEmpty ? 'update' : _clean(json['kind']),
     createdAt: _parseDate(json['created_at']),
   );
+
+  Map<String, dynamic> toJson() => {
+    'id': id, 'title': title, 'message': message, 'kind': kind,
+    'created_at': createdAt?.toIso8601String(),
+  };
 }
 
 class EotSyncData {
@@ -130,6 +141,15 @@ class EotSyncData {
       generatedAt: _parseDate(json['generated_at']), changedAt: _parseDate(json['changed_at']),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'events': events.map((e) => e.toJson()).toList(),
+    'artists': artists.map((a) => a.toJson()).toList(),
+    'cities': cities.map((name) => {'name': name}).toList(),
+    'announcements': announcements.map((a) => a.toJson()).toList(),
+    'generated_at': generatedAt?.toIso8601String(),
+    'changed_at': changedAt?.toIso8601String(),
+  };
 }
 
 class EotWeeklyEntry {
