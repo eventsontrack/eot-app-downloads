@@ -19,12 +19,35 @@ class EotApi {
   int? _shard;
   void Function()? _onInvalidated;
 
-  Future<EotSyncData> fetchSync() async {
-    final response = await _client.get(Uri.parse('$baseUrl/api/app-sync'), headers: const {'Accept': 'application/json'}).timeout(const Duration(seconds: 18));
-    if (response.statusCode != 200) throw EotApiException('EOT sync returned HTTP ${response.statusCode}.');
+  Future<Map<String, dynamic>?> _getMap(String path) async {
+    final response = await _client.get(
+      Uri.parse('$baseUrl$path'),
+      headers: const {'Accept': 'application/json', 'Cache-Control': 'no-cache'},
+    ).timeout(const Duration(seconds: 18));
+    if (response.statusCode != 200) return null;
     final decoded = jsonDecode(response.body);
-    if (decoded is! Map<String, dynamic> || decoded['ok'] != true) throw const EotApiException('EOT returned an unexpected sync response.');
-    return EotSyncData.fromJson(decoded);
+    if (decoded is Map<String, dynamic>) return decoded;
+    return null;
+  }
+
+  Future<EotSyncData> fetchSync() async {
+    final results = await Future.wait([
+      _getMap('/api/app-sync'),
+      _getMap('/api/events'),
+      _getMap('/api/artists'),
+    ]);
+    final base = results[0];
+    if (base == null || base['ok'] != true) {
+      throw const EotApiException('EOT could not load the shared event catalogue.');
+    }
+    final enrichedEvents = results[1]?['events'];
+    final enrichedArtists = results[2]?['artists'];
+    final merged = <String, dynamic>{
+      ...base,
+      if (enrichedEvents is List) 'events': enrichedEvents,
+      if (enrichedArtists is List) 'artists': enrichedArtists,
+    };
+    return EotSyncData.fromJson(merged);
   }
 
   void watchRealtime(void Function() onInvalidated) {
