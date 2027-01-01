@@ -181,6 +181,7 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
         savedIds: _savedIds,
         onToggleSaved: _toggleSaved,
         onRefresh: _refresh,
+        onLoadArchived: (offset) => _api.fetchArchivedEvents(offset: offset),
         loading: _loading,
         error: _error,
       ),
