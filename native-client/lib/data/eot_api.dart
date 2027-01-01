@@ -50,6 +50,16 @@ class EotApi {
     return EotSyncData.fromJson(merged);
   }
 
+  Future<EotWeeklyLeaderboard?> fetchWeeklyLeaderboard() async {
+    try {
+      final result = await _getMap('/api/achievements/weekly');
+      if (result == null) return null;
+      return EotWeeklyLeaderboard.fromJson(result);
+    } catch (_) {
+      return null;
+    }
+  }
+
   void watchRealtime(void Function() onInvalidated) {
     _onInvalidated = onInvalidated;
     _disposed = false;
