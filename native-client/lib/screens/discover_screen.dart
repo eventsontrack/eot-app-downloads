@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/models.dart';
 import '../ui/theme.dart';
 import '../widgets/event_card.dart';
+import '../widgets/content_frame.dart';
 
 class DiscoverScreen extends StatefulWidget {
   const DiscoverScreen({
@@ -86,7 +87,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       onRefresh: widget.onRefresh,
       color: EotTheme.purple,
       backgroundColor: EotTheme.panel,
-      child: ListView(
+      child: EotContentFrame(child: ListView(
         key: const PageStorageKey('discover-list'),
         padding: const EdgeInsets.fromLTRB(20, 25, 20, 32),
         children: [
@@ -209,7 +210,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           if (widget.loading && widget.events.isNotEmpty)
             const Padding(padding: EdgeInsets.all(12), child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: EotTheme.purple)))),
         ],
-      ),
+      )),
     );
   }
 }
