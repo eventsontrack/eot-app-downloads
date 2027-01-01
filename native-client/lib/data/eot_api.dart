@@ -121,7 +121,7 @@ class EotApi {
         try {
           final decoded = jsonDecode(message);
           final type = decoded is Map ? decoded['type']?.toString() ?? '' : '';
-          if (const {'events_changed','artists_changed','announcements_changed','cities_changed'}.contains(type)) {
+          if (const {'events_changed','artists_changed','announcements_changed','cities_changed','banners_changed'}.contains(type)) {
             _onInvalidated?.call();
           }
         } catch (_) {}
