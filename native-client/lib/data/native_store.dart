@@ -17,6 +17,7 @@ class NativeStore {
   static const _savedSnapshotsKey = 'eot.saved.event.snapshots.v1';
   static const _catalogueKey = 'eot.catalogue.snapshot.gzip.v1';
   static const _archiveKey = 'eot.archive.snapshot.gzip.v1';
+  static const _weeklyLeaderboardKey = 'eot.weekly.leaderboard.v1';
 
   Future<Set<String>> savedIds() async {
     final prefs = await SharedPreferences.getInstance();
@@ -91,6 +92,30 @@ class NativeStore {
       _savedSnapshotsKey,
       jsonEncode(snapshots.map((key, value) => MapEntry(key, value.toJson()))),
     );
+  }
+
+  Future<void> saveWeeklyLeaderboard(EotWeeklyLeaderboard data) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_weeklyLeaderboardKey, jsonEncode({
+      'schema_version': 1,
+      'cached_at': DateTime.now().toUtc().toIso8601String(),
+      'data': data.toJson(),
+    }));
+  }
+
+  Future<EotWeeklyLeaderboard?> cachedWeeklyLeaderboard() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_weeklyLeaderboardKey);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final envelope = jsonDecode(raw);
+      if (envelope is! Map || envelope['schema_version'] != 1 || envelope['data'] is! Map) return null;
+      final data = EotWeeklyLeaderboard.fromJson(Map<String, dynamic>.from(envelope['data']));
+      if (data.weekStart.isEmpty && data.leaderboard.isEmpty && data.winners.isEmpty) return null;
+      return data;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> saveCatalogue(EotSyncData data) async {
