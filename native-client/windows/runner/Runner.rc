@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "in.eventsontrack" "\0"
-            VALUE "FileDescription", "eot_native" "\0"
+            VALUE "CompanyName", "Events On Track" "\0"
+            VALUE "FileDescription", "Events On Track" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "eot_native" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2027 in.eventsontrack. All rights reserved." "\0"
-            VALUE "OriginalFilename", "eot_native.exe" "\0"
-            VALUE "ProductName", "eot_native" "\0"
+            VALUE "InternalName", "Events On Track" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2027 Events On Track. All rights reserved." "\0"
+            VALUE "OriginalFilename", "EventsOnTrack.exe" "\0"
+            VALUE "ProductName", "Events On Track" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END
