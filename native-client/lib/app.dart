@@ -213,9 +213,26 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
                   children: [
                     if (desktop) nav,
                     Expanded(
-                      child: IndexedStack(
-                        index: _tab,
-                        children: pages,
+                      child: Stack(
+                        children: [
+                          for (var index = 0; index < pages.length; index++)
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                ignoring: _tab != index,
+                                child: TickerMode(
+                                  enabled: _tab == index,
+                                  child: AnimatedOpacity(
+                                    opacity: _tab == index ? 1 : 0,
+                                    duration: MediaQuery.of(context).disableAnimations
+                                        ? Duration.zero
+                                        : const Duration(milliseconds: 190),
+                                    curve: Curves.easeOutCubic,
+                                    child: pages[index],
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                   ],
