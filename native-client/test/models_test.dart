@@ -181,6 +181,7 @@ void main() {
       'offset': 40,
       'nextOffset': 60,
       'generated_at': '2027-01-01T18:00:00Z',
+      'is_cached': true,
       'events': [
         {
           'id': 'archive-1',
@@ -208,6 +209,10 @@ void main() {
     expect(page.events.single.tourId, 'past-tour');
     expect(page.events.single.artists, ['Artist A', 'Artist B']);
     expect(page.generatedAt, isNotNull);
+    expect(page.isCached, isTrue);
+    final restored = EotArchivedPage.fromJson(page.toJson());
+    expect(restored.events.single.id, 'archive-1');
+    expect(restored.isCached, isTrue);
   });
 
   test('maps app sync catalogue and metadata', () {
