@@ -341,8 +341,8 @@ class _NavItem extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(19),
-          splashColor: reduceMotion ? Colors.transparent : EotTheme.purple.withOpacity(.10),
-          highlightColor: reduceMotion ? Colors.transparent : EotTheme.purple.withOpacity(.04),
+          splashColor: reduceMotion ? Colors.transparent : EotTheme.purple.withValues(alpha: .10),
+          highlightColor: reduceMotion ? Colors.transparent : EotTheme.purple.withValues(alpha: .04),
           onTap: onTap,
           child: AnimatedContainer(
             duration: motionDuration,
@@ -364,7 +364,7 @@ class _NavItem extends StatelessWidget {
                       duration: motionDuration,
                       curve: Curves.easeOutCubic,
                       padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 5),
-                      decoration: BoxDecoration(color: selected ? EotTheme.purple.withOpacity(.18) : Colors.transparent, borderRadius: BorderRadius.circular(20)),
+                      decoration: BoxDecoration(color: selected ? EotTheme.purple.withValues(alpha: .18) : Colors.transparent, borderRadius: BorderRadius.circular(20)),
                       child: Icon(selected ? item.$2 : item.$1, color: selected ? EotTheme.purple : EotTheme.muted, size: 22),
                     ),
                     const SizedBox(height: 3),
