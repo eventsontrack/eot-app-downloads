@@ -384,8 +384,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           ],
           if (_showArchive && _archiveLoading && archivedEvents.isEmpty) ...[
             const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator(color: EotTheme.purple))),
-          ] else if (_showArchive && archivedEvents.isEmpty && _archiveError == null) ...[
+          ] else if (_showArchive && _archivedEvents.isEmpty && archivedEvents.isEmpty && _archiveError == null) ...[
             const _EmptyPanel(message: 'No archived events are available yet. Past events will appear here after EOT archives them.'),
+          ] else if (_showArchive && _archivedEvents.isNotEmpty && archivedEvents.isEmpty) ...[
+            const _EmptyPanel(message: 'No past events match these filters. Try another city, category or search term.'),
           ] else if (!_showArchive && events.isEmpty && widget.error == null && !widget.loading) ...[
             const _EmptyPanel(message: 'No events match these filters yet. Try another city or category.'),
           ] else
