@@ -39,6 +39,18 @@ void main() {
       }), 200, headers: {'content-type': 'application/json'}),
       '/api/events': http.Response('temporarily unavailable', 503),
       '/api/artists': http.Response('temporarily unavailable', 503),
+      '/api/banners': http.Response(jsonEncode({
+        'banners': [
+          {
+            'id': 'banner-1',
+            'title': 'EOT spotlight',
+            'image_url': 'https://images.example/banner.jpg',
+            'link_type': 'event',
+            'event_id': 'event-1',
+            'sort_order': 1,
+          },
+        ],
+      }), 200, headers: {'content-type': 'application/json'}),
     });
     final api = EotApi(client: client);
 
@@ -47,6 +59,8 @@ void main() {
     expect(data.events.single.id, 'event-1');
     expect(data.artists.single.id, 'artist-1');
     expect(data.cities, ['Guwahati']);
+    expect(data.banners.single.id, 'banner-1');
+    expect(data.banners.single.eventId, 'event-1');
     api.dispose();
   });
 
