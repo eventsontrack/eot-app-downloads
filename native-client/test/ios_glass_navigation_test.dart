@@ -170,8 +170,6 @@ void main() {
     expect(find.text('Glass surface'), findsOneWidget);
   });
 
-}
-
 
   testWidgets('iOS glass selection moves the same capsule and sweeps the rim on change', (tester) async {
     var selected = 0;

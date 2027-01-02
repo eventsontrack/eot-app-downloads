@@ -46,8 +46,6 @@ void main() {
     expect(tester.widget<AnimatedScale>(find.byKey(const ValueKey('eot-interactive-scale'))).scale, 1);
     await gesture.up();
   });
-}
-
 
   testWidgets('new event entrance reveal fades, lifts and settles once', (tester) async {
     await tester.pumpWidget(
