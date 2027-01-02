@@ -74,6 +74,10 @@ class EotAccountApi {
   final http.Client _client;
 
   bool _disposed = false;
+  Map<String, dynamic>? _memberProfile;
+
+  static const String _websiteMemberProfilePath = '/_api/user/member_profile';
+  static const String _websiteSessionCookie = 'floot_built_app_session';
 
   Future<Map<String, dynamic>> _request(
     String method,
@@ -132,30 +136,107 @@ class EotAccountApi {
     return payload;
   }
 
-  Future<EotAccountSnapshot> fetchSnapshot() async {
-    final response = await _request('GET', '/api/account/me');
-    return EotAccountSnapshot.fromJson(response);
+  Future<Map<String, dynamic>> _requestWebsiteMemberProfile(
+    String method, {
+    Map<String, dynamic>? body,
+  }) async {
+    if (_disposed) {
+      throw const EotAccountApiException('The EOT account connection is closed.');
+    }
+    final token = await _readSessionToken();
+    if (token == null || token.trim().isEmpty) {
+      throw const EotAccountApiException('Sign in to your EOT account first.');
+    }
+    if (token.contains('\\r') || token.contains('\\n') || token.contains(';')) {
+      throw const EotAccountApiException('The stored EOT session is invalid. Please sign in again.');
+    }
+
+    final request = http.Request(
+      method,
+      Uri.parse('https://events-on-track.floot.app$_websiteMemberProfilePath'),
+    )
+      ..headers['Accept'] = 'application/json'
+      ..headers['Cookie'] = '$_websiteSessionCookie=$token'
+      ..headers['Cache-Control'] = 'no-store';
+    if (body != null) {
+      request.headers['Content-Type'] = 'application/json';
+      request.body = jsonEncode(body);
+    }
+
+    http.StreamedResponse streamed;
+    try {
+      streamed = await _client.send(request).timeout(const Duration(seconds: 20));
+    } catch (_) {
+      throw const EotAccountApiException(
+        'Your EOT profile service is temporarily unavailable. Check your connection and try again.',
+      );
+    }
+
+    final response = await http.Response.fromStream(streamed);
+    Map<String, dynamic> payload;
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map) throw const FormatException('JSON object required');
+      payload = Map<String, dynamic>.from(decoded);
+    } catch (_) {
+      throw const EotAccountApiException(
+        'EOT profile service returned an unreadable response.',
+      );
+    }
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw EotAccountApiException(
+        (payload['error'] ?? 'Your EOT profile could not be loaded or saved.').toString(),
+        statusCode: response.statusCode,
+      );
+    }
+    return payload;
   }
 
-  Future<Map<String, dynamic>> updateProfile(Map<String, dynamic> values) async {
-    final response = await _request('PUT', '/api/account/profile', body: values);
-    return response['profile'] is Map
-        ? Map<String, dynamic>.from(response['profile'])
-        : <String, dynamic>{};
+  Future<Map<String, dynamic>> _loadWebsiteMemberProfile() async {
+    final response = await _requestWebsiteMemberProfile('GET');
+    final profile = response['profile'];
+    if (profile is! Map) {
+      throw const EotAccountApiException('EOT did not return your member profile.');
+    }
+    _memberProfile = Map<String, dynamic>.from(profile);
+    return Map<String, dynamic>.from(_memberProfile!);
   }
 
-  Future<Map<String, dynamic>> updateAchievementSettings(
+  Future<Map<String, dynamic>> _saveWebsiteMemberProfile(
     Map<String, dynamic> values,
   ) async {
-    final response = await _request(
-      'PUT',
-      '/api/account/achievement-settings',
-      body: values,
-    );
-    return response['settings'] is Map
-        ? Map<String, dynamic>.from(response['settings'])
-        : <String, dynamic>{};
+    final current = _memberProfile ?? await _loadWebsiteMemberProfile();
+    final merged = <String, dynamic>{...current, ...values};
+    final response = await _requestWebsiteMemberProfile('POST', body: merged);
+    if (response['ok'] != true || response['profile'] is! Map) {
+      throw EotAccountApiException(
+        (response['error'] ?? 'Your EOT profile could not be saved.').toString(),
+      );
+    }
+    _memberProfile = Map<String, dynamic>.from(response['profile'] as Map);
+    return Map<String, dynamic>.from(_memberProfile!);
   }
+
+  Future<EotAccountSnapshot> fetchSnapshot() async {
+    final response = await _request('GET', '/api/account/me');
+    final websiteProfile = await _loadWebsiteMemberProfile();
+    return EotAccountSnapshot.fromJson({
+      ...response,
+      'profile': websiteProfile,
+      'achievementSettings': websiteProfile,
+    });
+  }
+
+  /// Uses the same Floot account endpoint as the EOT website, so settings
+  /// remain identical across the web and native clients.
+  Future<Map<String, dynamic>> updateProfile(Map<String, dynamic> values) =>
+      _saveWebsiteMemberProfile(values);
+
+  /// Achievement preferences are part of the same member-profile record.
+  Future<Map<String, dynamic>> updateAchievementSettings(
+    Map<String, dynamic> values,
+  ) => _saveWebsiteMemberProfile(values);
 
   Future<void> setEventSaved(String eventId, bool saved) async {
     final path = '/api/account/saved-events/${Uri.encodeComponent(eventId)}';
