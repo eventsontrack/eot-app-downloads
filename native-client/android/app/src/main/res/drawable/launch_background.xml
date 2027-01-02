@@ -2,8 +2,8 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/eot_icon_background" />
     <item
-        android:drawable="@mipmap/ic_launcher"
+        android:drawable="@drawable/eot_app_icon_foreground"
         android:gravity="center"
-        android:width="144dp"
-        android:height="144dp" />
+        android:width="176dp"
+        android:height="176dp" />
 </layer-list>
