@@ -140,7 +140,7 @@ jobs:
           launch_styles = ET.parse("android/app/src/main/res/values/styles.xml").getroot()
           launch_theme = next(style for style in launch_styles.findall("style") if style.get("name") == "LaunchTheme")
           launch_items = {
-              item.get(android_ns + "name"): item.text
+              item.get("name"): item.text
               for item in launch_theme.findall("item")
           }
           assert launch_items.get("android:windowSplashScreenAnimatedIcon") == "@drawable/eot_app_icon_foreground"
