@@ -5,6 +5,7 @@ on:
     branches:
       - native-client-preparation
     paths:
+      - "native-client/android/**"
       - "native-client/lib/**"
       - "native-client/test/**"
       - "native-client/pubspec.yaml"
@@ -30,6 +31,7 @@ on:
     branches:
       - main
     paths:
+      - "native-client/android/**"
       - "native-client/lib/**"
       - "native-client/test/**"
       - "native-client/pubspec.yaml"
@@ -84,6 +86,12 @@ jobs:
               "ios/Runner/Base.lproj/LaunchScreen.storyboard",
               "ios/Runner/Base.lproj/Main.storyboard",
               "macos/Runner/Base.lproj/MainMenu.xib",
+              "android/app/src/main/AndroidManifest.xml",
+              "android/app/src/main/res/values/colors.xml",
+              "android/app/src/main/res/values/styles.xml",
+              "android/app/src/main/res/drawable/launch_background.xml",
+              "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+              "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml",
           ]
           for path in xml_files:
               ET.parse(path)
@@ -122,7 +130,31 @@ jobs:
           assert 'set(BINARY_NAME "EventsOnTrack")' in windows_cmake
           assert 'window.Create(L"Events On Track"' in windows_main
           assert "image=\"LaunchImage\"" in Path("ios/Runner/Base.lproj/LaunchScreen.storyboard").read_text(encoding="utf-8")
-          print("EOT Apple identifiers, launch branding and Windows product metadata OK")
+          android_manifest = ET.parse("android/app/src/main/AndroidManifest.xml").getroot()
+          android_ns = "{http://schemas.android.com/apk/res/android}"
+          application = android_manifest.find("application")
+          assert application is not None
+          assert application.get(android_ns + "label") == "Events On Track"
+          assert application.get(android_ns + "icon") == "@mipmap/ic_launcher"
+          assert application.get(android_ns + "roundIcon") == "@mipmap/ic_launcher_round"
+          assert application.get(android_ns + "usesCleartextTraffic") == "false"
+          permissions = {node.get(android_ns + "name") for node in android_manifest.findall("uses-permission")}
+          assert "android.permission.INTERNET" in permissions
+          activity = application.find("activity")
+          assert activity is not None and activity.get(android_ns + "name") == ".MainActivity"
+          with open("android/app/build.gradle.kts", encoding="utf-8") as stream:
+              android_gradle = stream.read()
+          assert 'namespace = "in.eventsontrack.app"' in android_gradle
+          assert 'applicationId = "in.eventsontrack.app"' in android_gradle
+          with open("android/gradle.properties", encoding="utf-8") as stream:
+              android_properties = stream.read()
+          assert "android.builtInKotlin=true" in android_properties
+          assert "android.newDsl=true" in android_properties
+          with open("android/app/src/main/java/in/eventsontrack/app/MainActivity.java", encoding="utf-8") as stream:
+              main_activity = stream.read()
+          assert "package in.eventsontrack.app;" in main_activity
+          assert "extends FlutterActivity" in main_activity
+          print("EOT Apple, Android and Windows platform metadata and native launch branding OK")
           PY
 
       - name: Enforce no-WebView native UI
@@ -144,10 +176,10 @@ jobs:
           )
           candidates = [Path("native-client/pubspec.yaml")]
           candidates.extend(Path("native-client/lib").rglob("*.dart"))
-          for platform in ("ios", "macos", "windows"):
+          for platform in ("ios", "macos", "windows", "android"):
               candidates.extend(
                   path for path in Path("native-client", platform).rglob("*")
-                  if path.is_file() and path.suffix.lower() in {".swift", ".m", ".mm", ".h", ".cpp", ".cc", ".pbxproj", ".rc", ".cmake"}
+                  if path.is_file() and path.suffix.lower() in {".swift", ".m", ".mm", ".h", ".cpp", ".cc", ".pbxproj", ".rc", ".cmake", ".java", ".kt", ".xml", ".kts", ".gradle", ".properties"}
               )
           matches = []
           for path in candidates:
@@ -261,7 +293,21 @@ jobs:
               required = {(16,16), (24,24), (32,32), (48,48), (64,64), (128,128), (256,256)}
               assert required.issubset(sizes), f"Windows icon sizes missing: {required - sizes}"
 
-          print(f"Validated {ios_count} iOS icons, {mac_count} macOS icons, 3 launch images and multi-resolution Windows ICO.")
+          android_count = 0
+          android_sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+          for density, size in android_sizes.items():
+              for suffix in ("", "_round"):
+                  path = Path(f"android/app/src/main/res/mipmap-{density}/ic_launcher{suffix}.png")
+                  with Image.open(path) as icon:
+                      assert icon.format == "PNG" and icon.size == (size, size), f"{path}: expected {size}x{size}, got {icon.size}"
+                  android_count += 1
+
+          adaptive_path = Path("android/app/src/main/res/drawable-nodpi/eot_app_icon_foreground.png")
+          with Image.open(adaptive_path) as adaptive_icon:
+              assert adaptive_icon.format == "PNG" and adaptive_icon.size == (432, 432)
+              assert adaptive_icon.mode == "RGBA"
+
+          print(f"Validated {ios_count} iOS icons, {mac_count} macOS icons, {android_count} Android legacy icons, adaptive Android foreground, 3 iOS launch images and multi-resolution Windows ICO.")
           PY
 
       - name: Commit generated icon assets
@@ -273,6 +319,8 @@ jobs:
           git add ios/Runner/Assets.xcassets/LaunchImage.imageset
           git add macos/Runner/Assets.xcassets/AppIcon.appiconset
           git add windows/runner/resources/app_icon.ico
+          git add android/app/src/main/res/mipmap-*
+          git add android/app/src/main/res/drawable-nodpi/eot_app_icon_foreground.png
           if ! git diff --cached --quiet; then
             git commit -m "ci: generate official EOT native icon assets"
             git push
