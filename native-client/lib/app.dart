@@ -71,7 +71,10 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
       },
     );
     _pollTimer = Timer.periodic(const Duration(seconds: 45), (_) {
-      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) _refresh();
+      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        _refresh();
+        if (_authUser != null) unawaited(_syncAccountSnapshot());
+      }
     });
   }
 
@@ -129,27 +132,58 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
     try {
       var snapshot = await _accountApi.fetchSnapshot();
 
-      // Preserve existing device-only choices when a user first connects the
-      // native app to their EOT account. Cloud records remain authoritative
-      // after this one-time merge.
+      // Migrate anonymous guest choices once, then remove anything already
+      // transferred or permanently invalid from the device-only store. This
+      // prevents a later account from inheriting another account's choices
+      // and prevents the next refresh from re-saving an item removed elsewhere.
       final localSaved = await _store.savedIds();
       final localFollowed = await _store.followedArtistIds();
+      final retrySaved = <String>{};
+      final retryFollowed = <String>{};
+
       for (final eventId in localSaved.difference(snapshot.savedEventIds)) {
         try {
           await _accountApi.setEventSaved(eventId, true);
-        } catch (_) {
-          // An event may have been removed since it was saved locally.
+        } catch (error) {
+          if (error is EotAccountApiException && error.statusCode == 401) rethrow;
+          if (error is! EotAccountApiException ||
+              error.statusCode == null ||
+              error.statusCode! >= 500 ||
+              error.statusCode == 429) {
+            retrySaved.add(eventId);
+          }
         }
       }
       for (final artistId in localFollowed.difference(snapshot.followedArtistIds)) {
         try {
           await _accountApi.setArtistFollowed(artistId, true);
-        } catch (_) {
-          // An artist may no longer be published.
+        } catch (error) {
+          if (error is EotAccountApiException && error.statusCode == 401) rethrow;
+          if (error is! EotAccountApiException ||
+              error.statusCode == null ||
+              error.statusCode! >= 500 ||
+              error.statusCode == 429) {
+            retryFollowed.add(artistId);
+          }
         }
       }
+
       if (localSaved.isNotEmpty || localFollowed.isNotEmpty) {
+        // Do not clear guest records until a fresh account snapshot confirms
+        // the result of the migration.
         snapshot = await _accountApi.fetchSnapshot();
+        for (final eventId in localSaved) {
+          if (!retrySaved.contains(eventId) ||
+              snapshot.savedEventIds.contains(eventId)) {
+            await _store.remove(eventId);
+          }
+        }
+        for (final artistId in localFollowed) {
+          if (!retryFollowed.contains(artistId) ||
+              snapshot.followedArtistIds.contains(artistId)) {
+            await _store.setArtistFollowed(artistId, false);
+          }
+        }
       }
 
       final cloudSnapshots = <String, EotEvent>{};
