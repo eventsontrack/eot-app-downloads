@@ -173,6 +173,16 @@ class EotAccountApi {
     }
 
     final response = await http.Response.fromStream(streamed);
+    final setCookie = response.headers.entries
+        .where((entry) => entry.key.toLowerCase() == 'set-cookie')
+        .map((entry) => entry.value)
+        .join(',');
+    final sessionMatch = RegExp(
+      r'(?:^|,\\s*)$_websiteSessionCookie=([^;,\\s]+)',
+    ).firstMatch(setCookie);
+    if (sessionMatch != null && sessionMatch.group(1)!.isNotEmpty) {
+      await _onSessionRotated(sessionMatch.group(1)!);
+    }
     Map<String, dynamic> payload;
     try {
       final decoded = jsonDecode(response.body);
