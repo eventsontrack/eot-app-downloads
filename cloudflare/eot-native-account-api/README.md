@@ -18,9 +18,9 @@ This is a separate Cloudflare Worker for the Flutter-native Android, iOS, macOS 
 | Method | Route | Purpose |
 |---|---|---|
 | GET | `/health` | Service health |
-| GET | `/api/account/me` | Current user, profile, achievement settings, saved events, followed artists and points |
-| GET / PUT | `/api/account/profile` | Read or update the current account profile |
-| GET / PUT | `/api/account/achievement-settings` | Read or update achievement-card preferences |
+| GET | `/api/account/me` | Verified user, account saved events, followed artists and linked points (also includes the Worker-side D1 profile snapshot) |
+| GET / PUT | `/api/account/profile` | Legacy D1 profile snapshot route; not the source used by the current Flutter profile editor |
+| GET / PUT | `/api/account/achievement-settings` | Legacy D1 achievement-settings route; not the source used by the current Flutter profile editor |
 | GET | `/api/account/points` | Read linked total and weekly points |
 | PUT / DELETE | `/api/account/saved-events/:eventId` | Save or unsave an existing EOT event |
 | GET | `/api/account/saved-events` | List saved event IDs |
@@ -39,7 +39,15 @@ The migration `migrations/0001_account_owned_data.sql` adds only three tables:
 
 It does not alter or delete the existing EOT events, artists, user profile, achievement participants or points ledger. Foreign keys ensure that saved-event and followed-artist rows reference existing EOT records.
 
-The existing `user_profiles` and `achievement_profile_settings` tables are reused, keyed by the verified EOT account ID.
+The existing `user_profiles` and `achievement_profile_settings` tables remain available to the Worker-side snapshot/legacy routes, keyed by the verified EOT account ID. The current Flutter profile editor intentionally reads and writes the EOT website's existing authenticated `/_api/user/member_profile` endpoint instead. That endpoint stores bio, city, favourites and achievement-card preferences in the existing Floot/Postgres member-profile record, so web and native clients share one profile source. Do not treat the Worker-side D1 profile snapshot as authoritative for the current native UI.
+
+## Current Flutter profile source
+
+The native app first fetches account-owned saved/followed data and points from this Worker. It then reads the authenticated EOT member-profile endpoint at:
+
+`https://events-on-track.floot.app/_api/user/member_profile`
+
+It uses the existing secure `floot_built_app_session` cookie value obtained during OAuth to read or update the profile. The API merges only fields from the existing profile schema and preserves featured/pinned achievements when those are not changed by the native screen. This keeps the app aligned with the current website account record and avoids duplicate profile storage.
 
 ## Existing achievement points
 
