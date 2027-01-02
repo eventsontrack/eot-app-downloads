@@ -1,5 +1,5 @@
 name: eot_native
-description: Events On Track native-rendered client for iOS, macOS and Windows.
+description: Events On Track native-rendered client for Android, iOS, macOS and Windows.
 publish_to: "none"
 version: 0.1.0+1
 
