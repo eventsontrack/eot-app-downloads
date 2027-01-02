@@ -1,10 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../data/eot_auth.dart';
 import '../ui/theme.dart';
 import '../widgets/content_frame.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({
+    super.key,
+    required this.user,
+    required this.authBusy,
+    required this.onSignIn,
+    required this.onSignOut,
+  });
+
+  final EotAuthUser? user;
+  final bool authBusy;
+  final Future<void> Function() onSignIn;
+  final Future<void> Function() onSignOut;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +38,14 @@ class ProfileScreen extends StatelessWidget {
                 child: child,
               ),
             ),
-            child: const _ProfileHero(),
+            child: _ProfileHero(user: user),
+          ),
+          const SizedBox(height: 16),
+          _AccountAccessCard(
+            user: user,
+            busy: authBusy,
+            onSignIn: onSignIn,
+            onSignOut: onSignOut,
           ),
           const SizedBox(height: 23),
           const _SectionHeading(eyebrow: 'YOUR EOT DATA', title: 'What is connected'),
@@ -64,8 +84,8 @@ class ProfileScreen extends StatelessWidget {
                     child: const _CapabilityCard(
                       icon: Icons.account_circle_rounded,
                       title: 'Personal profile and points',
-                      detail: 'Requires verified sign-in to your existing EOT account. The app does not guess an account ID.',
-                      status: 'Secure sign-in not connected',
+                      detail: 'The existing EOT Google sign-in can authenticate your account. Personal profile, points and achievements still need the Cloudflare account-data bridge.',
+                      status: 'Cloud profile sync pending',
                       ready: false,
                     ),
                   ),
@@ -93,7 +113,9 @@ class ProfileScreen extends StatelessWidget {
 }
 
 class _ProfileHero extends StatelessWidget {
-  const _ProfileHero();
+  const _ProfileHero({required this.user});
+
+  final EotAuthUser? user;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -136,21 +158,201 @@ class _ProfileHero extends StatelessWidget {
                     ],
                   ),
                 ),
-                const _StatusPill(label: 'ACCOUNT SYNC PENDING'),
+                const _StatusPill(label: user == null ? 'SIGN-IN AVAILABLE' : 'SECURE SESSION ACTIVE'),
               ],
             ),
             const SizedBox(height: 18),
-            const Text(
-              'Your EOT experience, connected.',
-              style: TextStyle(fontSize: 20, height: 1.16, fontWeight: FontWeight.w800, letterSpacing: -.35),
+            Text(
+              user == null
+                  ? 'Your EOT experience, connected.'
+                  : 'Welcome back, ${user!.displayName.isEmpty ? 'EOT Member' : user!.displayName}.',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 20, height: 1.16, fontWeight: FontWeight.w800, letterSpacing: -.35),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'The shared event catalogue and public leaderboard are live. Personal account features will be enabled only after secure sign-in is connected to your existing EOT account.',
-              style: TextStyle(color: EotTheme.muted, fontSize: 12, height: 1.55),
+            Text(
+              user == null
+                  ? 'The shared event catalogue and public leaderboard are live. Sign in with your existing EOT account to establish a verified native session.'
+                  : 'Your existing EOT account is securely signed in. Personal profile, points, Saved events and artist-follow cloud sync are still being connected to the shared Cloudflare database.',
+              style: const TextStyle(color: EotTheme.muted, fontSize: 12, height: 1.55),
             ),
           ],
         ),
+      );
+}
+
+class _AccountAccessCard extends StatefulWidget {
+  const _AccountAccessCard({
+    required this.user,
+    required this.busy,
+    required this.onSignIn,
+    required this.onSignOut,
+  });
+
+  final EotAuthUser? user;
+  final bool busy;
+  final Future<void> Function() onSignIn;
+  final Future<void> Function() onSignOut;
+
+  @override
+  State<_AccountAccessCard> createState() => _AccountAccessCardState();
+}
+
+class _AccountAccessCardState extends State<_AccountAccessCard> {
+  Future<void> _openLegalPage(String path) async {
+    await launchUrl(
+      Uri.parse('https://events-on-track.floot.app/$path'),
+      mode: LaunchMode.externalApplication,
+    );
+  }
+
+  Future<void> _startSignIn() async {
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        var checked = false;
+        return StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            backgroundColor: EotTheme.panel,
+            title: const Text('Continue with your EOT account?'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Google sign-in will open in your browser. EOT will use its existing account service to verify your identity and create a secure app session.',
+                  style: TextStyle(color: EotTheme.muted, fontSize: 12, height: 1.5),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
+                  children: [
+                    TextButton(
+                      onPressed: () => _openLegalPage('terms-and-conditions'),
+                      child: const Text('Terms and Conditions'),
+                    ),
+                    TextButton(
+                      onPressed: () => _openLegalPage('privacy-policy'),
+                      child: const Text('Privacy Policy'),
+                    ),
+                  ],
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: checked,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  activeColor: EotTheme.purple,
+                  onChanged: (value) => setDialogState(() => checked = value ?? false),
+                  title: const Text(
+                    'I have read and agree to the Terms and Privacy Policy.',
+                    style: TextStyle(fontSize: 11, height: 1.4),
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: checked ? () => Navigator.of(dialogContext).pop(true) : null,
+                child: const Text('Continue'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    if (accepted != true || !mounted) return;
+    await widget.onSignIn();
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: EotTheme.panel,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: EotTheme.border),
+        ),
+        child: widget.user == null
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.account_circle_outlined, color: EotTheme.purple, size: 22),
+                      SizedBox(width: 9),
+                      Expanded(
+                        child: Text('Your EOT account', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                      ),
+                      _StatusPill(label: 'NOT SIGNED IN'),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Use the same EOT account you already use on the website. Your password and Google credentials stay with the provider; the app stores only its secure session in the platform credential store.',
+                    style: TextStyle(color: EotTheme.muted, fontSize: 11, height: 1.5),
+                  ),
+                  const SizedBox(height: 13),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: widget.busy ? null : _startSignIn,
+                      icon: widget.busy
+                          ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.login_rounded),
+                      label: Text(widget.busy ? 'Connecting to EOT…' : 'Continue with Google'),
+                    ),
+                  ),
+                ],
+              )
+            : Row(
+                children: [
+                  CircleAvatar(
+                    radius: 23,
+                    backgroundColor: EotTheme.raised,
+                    backgroundImage: widget.user!.avatarUrl?.startsWith('https://') == true
+                        ? NetworkImage(widget.user!.avatarUrl!)
+                        : null,
+                    child: widget.user!.avatarUrl?.startsWith('https://') == true
+                        ? null
+                        : const Icon(Icons.person_rounded, color: EotTheme.purple),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.user!.displayName.isEmpty ? 'EOT Member' : widget.user!.displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          widget.user!.email,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: EotTheme.muted, fontSize: 10),
+                        ),
+                        const SizedBox(height: 5),
+                        const Text('Verified EOT session active', style: TextStyle(color: EotTheme.purple, fontSize: 9, fontWeight: FontWeight.w800)),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Sign out',
+                    onPressed: widget.busy ? null : widget.onSignOut,
+                    icon: const Icon(Icons.logout_rounded),
+                    color: EotTheme.silver,
+                  ),
+                ],
+              ),
       );
 }
 
