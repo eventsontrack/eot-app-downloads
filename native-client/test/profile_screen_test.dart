@@ -48,17 +48,22 @@ void main() {
       savedEvents: const <Map<String, dynamic>>[],
       followedArtistIds: <String>{},
       profile: <String, dynamic>{
-        'displayName': 'EOT Member',
-        'publicHandle': '',
         'bio': '',
         'city': '',
         'favoriteGenres': <String>[],
         'favoriteArtists': <String>[],
-        'profileVisibility': 'private',
         'showCity': false,
         'showFavorites': false,
         'showAchievements': true,
-        'showWeeklyPoints': false,
+        'themeKey': 'midnight',
+        'accentKey': 'purple',
+        'cardStyle': 'showcase',
+        'showPoints': false,
+        'showWeeklyWins': true,
+        'showEarnedBadges': true,
+        'showStreak': false,
+        'featuredAchievementKey': '',
+        'pinnedAchievements': <String>[],
       },
       achievementSettings: <String, dynamic>{
         'themeKey': 'midnight',
@@ -96,7 +101,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Edit your EOT profile'), findsOneWidget);
-    expect(find.text('Save profile to EOT cloud'), findsOneWidget);
+    expect(find.text('Save member profile to EOT'), findsOneWidget);
     expect(find.text('Achievement profile'), findsOneWidget);
     expect(find.text('Save achievement preferences'), findsOneWidget);
   });
