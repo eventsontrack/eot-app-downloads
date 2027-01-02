@@ -143,4 +143,49 @@ void main() {
     );
     api.dispose();
   });
+
+  test('updates profile and achievement preferences through verified account routes', () async {
+    final seen = <String>[];
+    final client = _AccountHttpClient((request) async {
+      expect(request.headers['X-EOT-Session'], 'verified-session-token');
+      expect(request, isA<http.Request>());
+      final typed = request as http.Request;
+      seen.add(typed.method + ' ' + typed.url.path);
+      final body = jsonDecode(typed.body) as Map<String, dynamic>;
+      if (typed.url.path == '/api/account/profile') {
+        expect(body['displayName'], 'EOT Member');
+        return http.Response(
+          jsonEncode({'ok': true, 'profile': {'displayName': 'EOT Member', 'profileVisibility': 'private'}}),
+          200,
+        );
+      }
+      expect(typed.url.path, '/api/account/achievement-settings');
+      expect(body['themeKey'], 'neon_purple');
+      expect(body['showEarnedBadges'], isTrue);
+      return http.Response(
+        jsonEncode({'ok': true, 'settings': {'themeKey': 'neon_purple', 'showEarnedBadges': true}}),
+        200,
+      );
+    });
+    final api = EotAccountApi(
+      readSessionToken: () async => 'verified-session-token',
+      onSessionRotated: (_) async {},
+      client: client,
+    );
+
+    final profile = await api.updateProfile({'displayName': 'EOT Member'});
+    final settings = await api.updateAchievementSettings({
+      'themeKey': 'neon_purple',
+      'showEarnedBadges': true,
+    });
+
+    expect(profile['profileVisibility'], 'private');
+    expect(settings['themeKey'], 'neon_purple');
+    expect(seen, [
+      'PUT /api/account/profile',
+      'PUT /api/account/achievement-settings',
+    ]);
+    api.dispose();
+  });
+
 }
