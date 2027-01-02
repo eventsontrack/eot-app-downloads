@@ -138,15 +138,35 @@ jobs:
           EOF
           test -s android/upload-keystore.jks
 
-      - name: Build installable debug APK
+      - name: Build installable debug APK with Gradle CLI
         if: (inputs.build_mode || 'debug') == 'debug'
-        run: flutter build apk --debug --build-number "${{ github.run_number }}"
-
-      - name: Build signed release APK and Play-ready AAB
-        if: (inputs.build_mode || 'debug') == 'release'
+        shell: bash
         run: |
-          flutter build apk --release --build-number "${{ github.run_number }}"
-          flutter build appbundle --release --build-number "${{ github.run_number }}"
+          set -euo pipefail
+          (cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon --stacktrace)
+          SOURCE_APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          if [[ ! -s "$SOURCE_APK" ]]; then
+            echo "Gradle completed but the expected debug APK is missing. Actual APK outputs:" >&2
+            find android/app/build build -type f -name '*.apk' -print 2>/dev/null || true
+            exit 1
+          fi
+          mkdir -p build/app/outputs/flutter-apk
+          cp "$SOURCE_APK" build/app/outputs/flutter-apk/app-debug.apk
+          test -s build/app/outputs/flutter-apk/app-debug.apk
+
+      - name: Build signed release APK and Play-ready AAB with Gradle CLI
+        if: (inputs.build_mode || 'debug') == 'release'
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd android && chmod +x gradlew && ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace)
+          APK_SOURCE="android/app/build/outputs/apk/release/app-release.apk"
+          AAB_SOURCE="android/app/build/outputs/bundle/release/app-release.aab"
+          test -s "$APK_SOURCE"
+          test -s "$AAB_SOURCE"
+          mkdir -p build/app/outputs/flutter-apk build/app/outputs/bundle/release
+          cp "$APK_SOURCE" build/app/outputs/flutter-apk/app-release.apk
+          cp "$AAB_SOURCE" build/app/outputs/bundle/release/app-release.aab
 
       - name: Stage packages and SHA-256 manifest
         shell: bash
