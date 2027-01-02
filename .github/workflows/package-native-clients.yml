@@ -157,10 +157,10 @@ jobs:
         run: |
           set -euo pipefail
           (cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon --stacktrace)
-          SOURCE_APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          SOURCE_APK="../build/app/outputs/flutter-apk/app-debug.apk"
           if [[ ! -s "$SOURCE_APK" ]]; then
             echo "Gradle completed but the expected debug APK is missing. Actual APK outputs:" >&2
-            find android/app/build build -type f -name '*.apk' -print 2>/dev/null || true
+            find ../build -type f -name '*.apk' -print 2>/dev/null || true
             exit 1
           fi
           mkdir -p build/app/outputs/flutter-apk
@@ -173,8 +173,8 @@ jobs:
         run: |
           set -euo pipefail
           (cd android && chmod +x gradlew && ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace)
-          APK_SOURCE="android/app/build/outputs/apk/release/app-release.apk"
-          AAB_SOURCE="android/app/build/outputs/bundle/release/app-release.aab"
+          APK_SOURCE="../build/app/outputs/flutter-apk/app-release.apk"
+          AAB_SOURCE="../build/app/outputs/bundle/release/app-release.aab"
           test -s "$APK_SOURCE"
           test -s "$AAB_SOURCE"
           mkdir -p build/app/outputs/flutter-apk build/app/outputs/bundle/release
