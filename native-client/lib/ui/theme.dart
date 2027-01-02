@@ -63,6 +63,24 @@ class EotTheme {
             side: BorderSide(color: glassBorder),
           )
         : null;
+    final segmentedActionStyle = glassChrome
+        ? ButtonStyle(
+            backgroundColor: WidgetStateProperty.resolveWith((states) =>
+                states.contains(WidgetState.selected)
+                    ? const Color(0x664F3A70)
+                    : const Color(0x223E3B47)),
+            foregroundColor: WidgetStateProperty.resolveWith((states) =>
+                states.contains(WidgetState.selected) ? silver : muted),
+            side: WidgetStateProperty.resolveWith((states) => BorderSide(
+                  color: states.contains(WidgetState.selected)
+                      ? purple.withValues(alpha: .65)
+                      : glassBorder,
+                )),
+            shape: WidgetStateProperty.all(
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            ),
+          )
+        : null;
 
     return ThemeData(
       useMaterial3: true,
@@ -81,6 +99,7 @@ class EotTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(style: outlinedActionStyle),
       textButtonTheme: TextButtonThemeData(style: textActionStyle),
       iconButtonTheme: IconButtonThemeData(style: glassIconStyle),
+      segmentedButtonTheme: SegmentedButtonThemeData(style: segmentedActionStyle),
       popupMenuTheme: PopupMenuThemeData(
         color: sheetSurface,
         surfaceTintColor: Colors.transparent,

@@ -2,8 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:eot_native/ui/ios_glass.dart';
+import 'package:eot_native/ui/theme.dart';
 
 void main() {
+  test('glass chrome themes native action and segmented controls only on glass platforms', () {
+    final glass = EotTheme.dark(glassChrome: true);
+    expect(glass.filledButtonTheme.style, isNotNull);
+    expect(glass.outlinedButtonTheme.style, isNotNull);
+    expect(glass.textButtonTheme.style, isNotNull);
+    expect(glass.iconButtonTheme.style, isNotNull);
+    expect(glass.segmentedButtonTheme.style, isNotNull);
+
+    final standard = EotTheme.dark();
+    expect(standard.filledButtonTheme.style, isNull);
+    expect(standard.outlinedButtonTheme.style, isNull);
+    expect(standard.textButtonTheme.style, isNull);
+    expect(standard.iconButtonTheme.style, isNull);
+    expect(standard.segmentedButtonTheme.style, isNull);
+  });
+
   testWidgets('iOS glass navigation exposes five destinations in the requested order', (tester) async {
     var selected = -1;
     await tester.pumpWidget(
