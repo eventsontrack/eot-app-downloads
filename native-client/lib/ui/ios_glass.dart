@@ -42,7 +42,8 @@ class _EotFrostedSurfaceState extends State<EotFrostedSurface>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final allowed = !MediaQuery.of(context).disableAnimations;
+    final media = MediaQuery.of(context);
+    final allowed = !media.disableAnimations && !media.highContrast;
     if (_motionAllowed == allowed) return;
     _motionAllowed = allowed;
     if (allowed) {
@@ -72,7 +73,9 @@ class _EotFrostedSurfaceState extends State<EotFrostedSurface>
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final media = MediaQuery.of(context);
+    final reduceMotion = media.disableAnimations;
+    final highContrast = media.highContrast;
     return Container(
       margin: widget.margin,
       decoration: BoxDecoration(
@@ -89,8 +92,8 @@ class _EotFrostedSurfaceState extends State<EotFrostedSurface>
         borderRadius: BorderRadius.circular(widget.radius),
         child: BackdropFilter(
           filter: ImageFilter.blur(
-            sigmaX: reduceMotion ? 10 : 18,
-            sigmaY: reduceMotion ? 10 : 18,
+            sigmaX: highContrast ? 0 : reduceMotion ? 10 : 18,
+            sigmaY: highContrast ? 0 : reduceMotion ? 10 : 18,
           ),
           child: Stack(
             fit: StackFit.passthrough,
@@ -101,22 +104,28 @@ class _EotFrostedSurfaceState extends State<EotFrostedSurface>
                   gradient: const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [
-                      Color(0xB85E5C66),
-                      Color(0xA43B3944),
-                      Color(0xC51C1A23),
-                    ],
+                    colors: highContrast
+                        ? const [
+                            Color(0xFF34313D),
+                            Color(0xFF24212B),
+                            Color(0xFF17151D),
+                          ]
+                        : const [
+                            Color(0xB85E5C66),
+                            Color(0xA43B3944),
+                            Color(0xC51C1A23),
+                          ],
                     stops: [0, .52, 1],
                   ),
                   borderRadius: BorderRadius.circular(widget.radius),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: .38),
+                    color: Colors.white.withValues(alpha: highContrast ? .72 : .38),
                     width: 1,
                   ),
                 ),
                 child: widget.child,
               ),
-              if (!reduceMotion)
+              if (!reduceMotion && !highContrast)
                 Positioned.fill(
                   child: IgnorePointer(
                     child: AnimatedBuilder(
