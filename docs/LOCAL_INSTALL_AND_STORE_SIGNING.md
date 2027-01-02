@@ -10,7 +10,7 @@ The universal debug APK includes native libraries for ARM64, ARMv7 and x86_64. I
    ```bash
    adb devices
    adb shell getprop ro.product.cpu.abilist
-   ``
+   ```
 2. Choose the corresponding APK:
    - `arm64-v8a`: most modern Android phones.
    - `armeabi-v7a`: older 32-bit ARM phones.
@@ -44,10 +44,10 @@ A free Apple account does **not** provide TestFlight or App Store distribution. 
 
 ## macOS — testing the app on your own Mac
 
-1. Download the unsigned `EOT-macOS-0.1.0-no-DeveloperID-app.zip`.
+1. Download the app package matching your Mac: Apple Silicon (ARM64) or Intel (x86_64). The first build available is ARM64; the separate Intel package is being added.
 2. Unzip it; the result is **Events On Track.app**.
 3. For a quick test, control-click the app and choose **Open** if macOS shows an unidentified-developer warning. If it is still blocked, use **System Settings → Privacy & Security → Open Anyway** for this specific app. Only bypass the warning for a build you obtained from the EOT project; do not disable Gatekeeper globally.
-4. For a repeatable development setup, open `native-client/macos/Runner.xcworkspace` in Xcode, sign in with the free Apple Account, choose the Personal Team under **Signing & Capabilities**, and Run on **My Mac**.
+4. For a repeatable development setup, open `native-client/macos/Runner.xcodeproj` in Xcode, sign in with the free Apple Account, choose the Personal Team under **Signing & Capabilities**, and Run on **My Mac**.
 
 The free Personal Team is a local development/testing route, not a public Mac distribution certificate. App Store distribution and Developer ID signing/notarization for distribution outside the Mac App Store require paid Apple Developer Program membership. Apple explains that Developer ID plus notarization is the expected Gatekeeper-compatible route for apps distributed outside the Mac App Store: https://help.apple.com/xcode/mac/current/en.lproj/dev033e997ca.html
 
@@ -57,7 +57,7 @@ The free Personal Team is a local development/testing route, not a public Mac di
 1. Download `EOT-Windows-x64-0.1.0-setup.exe`.
 2. Run it and complete the installer. It installs for the current Windows user.
 3. Windows SmartScreen may warn because this debug installer is not signed with a public code-signing certificate. Confirm the file came from the EOT build artifact before choosing **More info → Run anyway**.
-4. Alternatively, extract the app ZIP and run `EventsOnTrack.exe) from the extracted folder; keep the adjacent DLLs and `data` folder together.
+4. Alternatively, extract the app ZIP and run `EventsOnTrack.exe` from the extracted folder; keep the adjacent DLLs and `data` folder together.
 
 **Microsoft Store route:**
 - Microsoft now offers free individual Store developer registration in nearly 200 markets. New accounts must complete ID/selfie verification; existing Partner Center developer accounts can sign in directly.
