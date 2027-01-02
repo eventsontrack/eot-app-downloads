@@ -137,6 +137,21 @@ jobs:
           assert application.get(android_ns + "label") == "Events On Track"
           assert application.get(android_ns + "icon") == "@mipmap/ic_launcher"
           assert application.get(android_ns + "roundIcon") == "@mipmap/ic_launcher_round"
+          launch_styles = ET.parse("android/app/src/main/res/values/styles.xml").getroot()
+          launch_theme = next(style for style in launch_styles.findall("style") if style.get("name") == "LaunchTheme")
+          launch_items = {
+              item.get(android_ns + "name"): item.text
+              for item in launch_theme.findall("item")
+          }
+          assert launch_items.get(android_ns + "windowSplashScreenAnimatedIcon") == "@drawable/eot_app_icon_foreground"
+          assert launch_items.get(android_ns + "windowSplashScreenBackground") == "@color/eot_icon_background"
+          legacy_splash = ET.parse("android/app/src/main/res/drawable/launch_background.xml").getroot()
+          legacy_splash_drawables = [item.get(android_ns + "drawable") for item in legacy_splash.findall("item")]
+          assert "@drawable/eot_app_icon_foreground" in legacy_splash_drawables
+          assert "@mipmap/ic_launcher" not in legacy_splash_drawables, "Legacy splash must not reuse a launcher bitmap"
+          splash_layer = next(item for item in legacy_splash.findall("item") if item.get(android_ns + "drawable") == "@drawable/eot_app_icon_foreground")
+          assert splash_layer.get(android_ns + "width") == "176dp"
+          assert splash_layer.get(android_ns + "height") == "176dp"
           assert application.get(android_ns + "usesCleartextTraffic") == "false"
           permissions = {node.get(android_ns + "name") for node in android_manifest.findall("uses-permission")}
           assert "android.permission.INTERNET" in permissions
@@ -318,11 +333,21 @@ jobs:
               assert compatibility_webp.format == "WEBP" and compatibility_webp.size == (256, 256)
 
           adaptive_path = Path("android/app/src/main/res/drawable-nodpi/eot_app_icon_foreground.png")
+          expected_foreground = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
+          adaptive_mark = source.resize((288, 288), Image.Resampling.LANCZOS).convert("RGBA")
+          adaptive_pixels = adaptive_mark.load()
+          for y in range(adaptive_mark.height):
+              for x in range(adaptive_mark.width):
+                  red, green, blue, alpha = adaptive_pixels[x, y]
+                  if red <= 1 and green <= 1 and blue <= 1:
+                      adaptive_pixels[x, y] = (0, 0, 0, 0)
+          expected_foreground.alpha_composite(adaptive_mark, (72, 72))
           with Image.open(adaptive_path) as adaptive_icon:
               assert adaptive_icon.format == "PNG" and adaptive_icon.size == (432, 432)
               assert adaptive_icon.mode == "RGBA"
               assert adaptive_icon.getpixel((0, 0))[3] == 0
               assert adaptive_icon.getpixel((71, 71))[3] == 0
+              assert ImageChops.difference(adaptive_icon, expected_foreground).getbbox() is None, "Android adaptive/splash logo does not match the official EOT source"
 
           with Image.open("android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png") as round_icon:
               assert round_icon.mode == "RGBA" and round_icon.size == (192, 192)
