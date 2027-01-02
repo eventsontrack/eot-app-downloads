@@ -247,8 +247,10 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
     ];
 
     return LayoutBuilder(builder: (context, constraints) {
-      final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
-      final desktop = !isIOS && constraints.maxWidth >= 820;
+      final platform = Theme.of(context).platform;
+      final isIOS = platform == TargetPlatform.iOS;
+      final isMacOS = platform == TargetPlatform.macOS;
+      final desktop = isMacOS || (!isIOS && constraints.maxWidth >= 820);
       final nav = _EotNavigation(selected: _tab, onSelected: (index) => setState(() => _tab = index), desktop: desktop);
       return Scaffold(
         body: SafeArea(

@@ -104,7 +104,7 @@ Accessibility and system preferences:
 ## Native platform fit
 
 - iOS: use iOS-style navigation transitions, sheets, keyboard dismissal, safe areas, share sheet and haptic conventions.
-- macOS: support window resizing, keyboard navigation, hover states, command shortcuts, native menus and standard window behaviour. Use the glass rail/header and glass search/filter/menu surfaces, but keep event content cards readable and avoid heavy blur over large scrolling regions.
+- macOS: support window resizing, keyboard navigation, hover states, command shortcuts, native menus and standard window behaviour. Always retain the glass desktop sidebar even when the user narrows the window; resize/scroll the content region rather than replacing the Mac sidebar with a phone-style bottom bar. Use the glass header and glass search/filter/menu surfaces, but keep event content cards readable and avoid heavy blur over large scrolling regions.
 - Windows: support resize-aware layouts, keyboard navigation, hover/focus states, system title bar/window controls and native file/link handling.
 - Do not force the mobile bottom-navigation layout onto desktop. Use a proper desktop navigation rail/sidebar or adaptive layout while retaining the same EOT visual identity.
 
