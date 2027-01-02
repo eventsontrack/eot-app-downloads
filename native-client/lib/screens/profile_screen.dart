@@ -649,14 +649,17 @@ class _AccountSettingsPanelState extends State<_AccountSettingsPanel> {
     required bool value,
     required ValueChanged<bool> onChanged,
     bool enabled = true,
-  }) => SwitchListTile.adaptive(
-        contentPadding: EdgeInsets.zero,
-        dense: true,
-        activeColor: EotTheme.purple,
-        title: Text(title, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-        subtitle: Text(detail, style: const TextStyle(color: EotTheme.muted, fontSize: 9, height: 1.35)),
-        value: value,
-        onChanged: enabled ? onChanged : null,
+  }) => Material(
+        color: Colors.transparent,
+        child: SwitchListTile.adaptive(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          activeColor: EotTheme.purple,
+          title: Text(title, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+          subtitle: Text(detail, style: const TextStyle(color: EotTheme.muted, fontSize: 9, height: 1.35)),
+          value: value,
+          onChanged: enabled ? onChanged : null,
+        ),
       );
 
   Widget _sectionHeading(String title, String detail) => Padding(
