@@ -259,17 +259,24 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
                         children: [
                           for (var index = 0; index < pages.length; index++)
                             Positioned.fill(
-                              child: IgnorePointer(
-                                ignoring: _tab != index,
-                                child: TickerMode(
-                                  enabled: _tab == index,
-                                  child: AnimatedOpacity(
-                                    opacity: _tab == index ? 1 : 0,
-                                    duration: MediaQuery.of(context).disableAnimations
-                                        ? Duration.zero
-                                        : const Duration(milliseconds: 190),
-                                    curve: Curves.easeOutCubic,
-                                    child: pages[index],
+                              child: AnimatedSlide(
+                                offset: _tab == index ? Offset.zero : const Offset(0.015, 0),
+                                duration: MediaQuery.of(context).disableAnimations
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 210),
+                                curve: Curves.easeOutCubic,
+                                child: AnimatedOpacity(
+                                  opacity: _tab == index ? 1 : 0,
+                                  duration: MediaQuery.of(context).disableAnimations
+                                      ? Duration.zero
+                                      : const Duration(milliseconds: 190),
+                                  curve: Curves.easeOutCubic,
+                                  child: IgnorePointer(
+                                    ignoring: _tab != index,
+                                    child: TickerMode(
+                                      enabled: _tab == index,
+                                      child: pages[index],
+                                    ),
                                   ),
                                 ),
                               ),
