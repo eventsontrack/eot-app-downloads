@@ -476,12 +476,16 @@ class _AccountSettingsPanelState extends State<_AccountSettingsPanel> {
   @override
   void didUpdateWidget(covariant _AccountSettingsPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
+    var changed = false;
     if (!identical(widget.profile, oldWidget.profile)) {
       _loadProfile();
+      changed = true;
     }
     if (!identical(widget.achievementSettings, oldWidget.achievementSettings)) {
       _loadAchievementSettings();
+      changed = true;
     }
+    if (changed) setState(() {});
   }
 
   void _loadValues() {
@@ -502,7 +506,6 @@ class _AccountSettingsPanelState extends State<_AccountSettingsPanel> {
     _showFavorites = p['showFavorites'] == true;
     _showAchievements = p['showAchievements'] != false;
     _showWeeklyPoints = p['showWeeklyPoints'] == true;
-    if (mounted) setState(() {});
   }
 
   void _loadAchievementSettings() {
@@ -514,7 +517,6 @@ class _AccountSettingsPanelState extends State<_AccountSettingsPanel> {
     _showWeeklyWins = s['showWeeklyWins'] != false;
     _showBadges = s['showEarnedBadges'] != false;
     _showStreak = s['showStreak'] == true;
-    if (mounted) setState(() {});
   }
 
   static String _joinList(dynamic value) => value is List
@@ -587,7 +589,10 @@ class _AccountSettingsPanelState extends State<_AccountSettingsPanel> {
       }
       setState(() {
         _visibility = _visibility == 'public' ? 'public' : 'private';
-        _showWeeklyPoints = updated['showWeeklyPoints'] == true || _showWeeklyPoints;
+        _showWeeklyPoints = updated.containsKey('showWeeklyPoints')
+            ? updated['showWeeklyPoints'] == true
+            : _showWeeklyPoints;
+        if (!_canShowPoints) _showPoints = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -738,12 +743,12 @@ class _AccountSettingsPanelState extends State<_AccountSettingsPanel> {
             if (_visibility == 'public' && _handle.text.trim().isEmpty)
               const Padding(
                 padding: EdgeInsets.only(bottom: 8),
-                child: Text('Add a public handle before saving a public profile.', style: TextStyle(color: EotTheme.warning, fontSize: 10)),
+                child: Text('Add a public handle before saving a public profile.', style: TextStyle(color: const Color(0xFFFFB36B), fontSize: 10)),
               ),
             if (_profileError != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text(_profileError!, style: const TextStyle(color: EotTheme.warning, fontSize: 10, height: 1.4)),
+                child: Text(_profileError!, style: const TextStyle(color: const Color(0xFFFFB36B), fontSize: 10, height: 1.4)),
               ),
             const SizedBox(height: 9),
             SizedBox(
@@ -810,7 +815,7 @@ class _AccountSettingsPanelState extends State<_AccountSettingsPanel> {
             if (_achievementError != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text(_achievementError!, style: const TextStyle(color: EotTheme.warning, fontSize: 10, height: 1.4)),
+                child: Text(_achievementError!, style: const TextStyle(color: const Color(0xFFFFB36B), fontSize: 10, height: 1.4)),
               ),
             const SizedBox(height: 9),
             SizedBox(
