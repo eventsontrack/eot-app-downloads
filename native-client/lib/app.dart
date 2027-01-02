@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 
 import 'data/eot_api.dart';
+import 'data/eot_auth.dart';
 import 'data/models.dart';
 import 'data/native_store.dart';
 import 'screens/achievements_screen.dart';
@@ -36,6 +37,7 @@ class EotHomeShell extends StatefulWidget {
 
 class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver {
   final EotApi _api = EotApi();
+  final EotAuthService _auth = EotAuthService();
   final NativeStore _store = NativeStore();
   Timer? _pollTimer, _debounceTimer;
   EotSyncData? _data;
@@ -47,12 +49,15 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
   String? _error;
   DateTime? _lastSynced;
   EotWeeklyLeaderboard? _weeklyLeaderboard;
+  EotAuthUser? _authUser;
+  bool _authBusy = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _bootstrap();
+    unawaited(_restoreAuth());
     _api.watchRealtime(
       _queueRefresh,
       onConnectionChanged: (connected) {
@@ -91,6 +96,71 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
       });
     }
     await _refresh();
+  }
+
+  Future<void> _restoreAuth() async {
+    try {
+      final user = await _auth.currentUser();
+      if (!mounted) return;
+      if (user != null) {
+        setState(() => _authUser = user);
+        return;
+      }
+      final recovered = await _auth.resumePendingLogin();
+      if (mounted && recovered != null) setState(() => _authUser = recovered);
+    } catch (_) {
+      // Keep the public event experience available while account recovery
+      // retries on the next app resume or when the user signs in again.
+    }
+  }
+
+  Future<void> _signIn() async {
+    if (_authBusy) return;
+    setState(() => _authBusy = true);
+    try {
+      final user = await _auth.signInWithGoogle(acceptedLegal: true);
+      if (!mounted) return;
+      setState(() => _authUser = user);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('You are signed in to your EOT account.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.toString()),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _authBusy = false);
+    }
+  }
+
+  Future<void> _signOut() async {
+    if (_authBusy) return;
+    setState(() => _authBusy = true);
+    try {
+      await _auth.logout();
+      if (!mounted) return;
+      setState(() => _authUser = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('You have signed out of your EOT account.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString())),
+      );
+    } finally {
+      if (mounted) setState(() => _authBusy = false);
+    }
   }
 
   void _queueRefresh() {
@@ -199,7 +269,10 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _refresh();
+    if (state == AppLifecycleState.resumed) {
+      _refresh();
+      unawaited(_restoreAuth());
+    }
   }
 
   @override
@@ -208,6 +281,7 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
     _pollTimer?.cancel();
     _debounceTimer?.cancel();
     _api.dispose();
+    _auth.dispose();
     super.dispose();
   }
 
@@ -244,7 +318,12 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
         onToggleSaved: _toggleSaved,
         onRefresh: _refresh,
       ),
-      const ProfileScreen(),
+      ProfileScreen(
+        user: _authUser,
+        authBusy: _authBusy,
+        onSignIn: _signIn,
+        onSignOut: _signOut,
+      ),
     ];
 
     return LayoutBuilder(builder: (context, constraints) {
