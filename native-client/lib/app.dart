@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 
 import 'data/eot_api.dart';
+import 'data/eot_account_api.dart';
 import 'data/eot_auth.dart';
 import 'data/models.dart';
 import 'data/native_store.dart';
@@ -38,6 +39,10 @@ class EotHomeShell extends StatefulWidget {
 class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver {
   final EotApi _api = EotApi();
   final EotAuthService _auth = EotAuthService();
+  late final EotAccountApi _accountApi = EotAccountApi(
+    readSessionToken: _auth.readSessionToken,
+    onSessionRotated: _auth.updateSessionToken,
+  );
   final NativeStore _store = NativeStore();
   Timer? _pollTimer, _debounceTimer;
   EotSyncData? _data;
@@ -50,7 +55,8 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
   DateTime? _lastSynced;
   EotWeeklyLeaderboard? _weeklyLeaderboard;
   EotAuthUser? _authUser;
-  bool _authBusy = false;
+  EotAccountSnapshot? _accountSnapshot;
+  bool _authBusy = false, _accountSyncing = false;
 
   @override
   void initState() {
@@ -104,13 +110,47 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
       if (!mounted) return;
       if (user != null) {
         setState(() => _authUser = user);
+        await _syncAccountSnapshot();
         return;
       }
       final recovered = await _auth.resumePendingLogin();
-      if (mounted && recovered != null) setState(() => _authUser = recovered);
+      if (!mounted || recovered == null) return;
+      setState(() => _authUser = recovered);
+      await _syncAccountSnapshot();
     } catch (_) {
-      // Keep the public event experience available while account recovery
-      // retries on the next app resume or when the user signs in again.
+      // Keep public EOT discovery usable when account sync is offline.
+    }
+  }
+
+  Future<void> _syncAccountSnapshot() async {
+    if (_accountSyncing || _authUser == null) return;
+    _accountSyncing = true;
+    try {
+      final snapshot = await _accountApi.fetchSnapshot();
+      final cloudSnapshots = <String, EotEvent>{};
+      for (final json in snapshot.savedEvents) {
+        final event = EotEvent.fromJson(json);
+        if (event.id.isNotEmpty) cloudSnapshots[event.id] = event;
+      }
+      if (!mounted) return;
+      setState(() {
+        _accountSnapshot = snapshot;
+        _savedIds = snapshot.savedEventIds;
+        _savedSnapshots = cloudSnapshots;
+        _followedArtistIds = snapshot.followedArtistIds;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      if (error is EotAccountApiException && error.statusCode == 401) {
+        // The next explicit sign-in attempt can renew the session.
+        await _auth.logout();
+        setState(() {
+          _authUser = null;
+          _accountSnapshot = null;
+        });
+      }
+    } finally {
+      _accountSyncing = false;
     }
   }
 
@@ -121,6 +161,7 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
       final user = await _auth.signInWithGoogle(acceptedLegal: true);
       if (!mounted) return;
       setState(() => _authUser = user);
+      await _syncAccountSnapshot();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('You are signed in to your EOT account.'),
@@ -145,8 +186,19 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
     setState(() => _authBusy = true);
     try {
       await _auth.logout();
+      final results = await Future.wait([
+        _store.savedIds(),
+        _store.savedSnapshots(),
+        _store.followedArtistIds(),
+      ]);
       if (!mounted) return;
-      setState(() => _authUser = null);
+      setState(() {
+        _authUser = null;
+        _accountSnapshot = null;
+        _savedIds = results[0] as Set<String>;
+        _savedSnapshots = results[1] as Map<String, EotEvent>;
+        _followedArtistIds = results[2] as Set<String>;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('You have signed out of your EOT account.'),
@@ -201,18 +253,21 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
       await _store.saveCatalogue(next);
       if (leaderboard != null) await _store.saveWeeklyLeaderboard(leaderboard);
       await _store.refreshSnapshots(next.events);
-      final saved = await _store.savedIds();
-      final snapshots = await _store.savedSnapshots();
+      final saved = _authUser == null ? await _store.savedIds() : _savedIds;
+      final snapshots = _authUser == null ? await _store.savedSnapshots() : _savedSnapshots;
       if (!mounted) return;
       setState(() {
         _data = next;
-        _savedIds = saved;
-        _savedSnapshots = snapshots;
+        if (_authUser == null) {
+          _savedIds = saved;
+          _savedSnapshots = snapshots;
+        }
         _lastSynced = DateTime.now();
         _weeklyLeaderboard = leaderboard ?? _weeklyLeaderboard;
         _error = null;
         _loading = false;
       });
+      if (_authUser != null) unawaited(_syncAccountSnapshot());
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -233,6 +288,33 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
   Future<void> _toggleArtistFollow(EotArtist artist) async {
     if (artist.id.isEmpty) return;
     final wasFollowing = _followedArtistIds.contains(artist.id);
+    if (_authUser != null) {
+      try {
+        await _accountApi.setArtistFollowed(artist.id, !wasFollowing);
+        if (!mounted) return;
+        final next = {..._followedArtistIds};
+        if (wasFollowing) {
+          next.remove(artist.id);
+        } else {
+          next.add(artist.id);
+        }
+        setState(() => _followedArtistIds = next);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(wasFollowing ? 'Removed from your EOT artist radar' : 'Following this artist on your EOT account'),
+            duration: const Duration(milliseconds: 1500),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      } catch (error) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString()), behavior: SnackBarBehavior.floating),
+        );
+      }
+      return;
+    }
+
     await _store.setArtistFollowed(artist.id, !wasFollowing);
     final ids = await _store.followedArtistIds();
     if (!mounted) return;
@@ -248,6 +330,40 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
 
   Future<void> _toggleSaved(EotEvent event) async {
     final wasSaved = _savedIds.contains(event.id);
+    if (_authUser != null) {
+      try {
+        await _accountApi.setEventSaved(event.id, !wasSaved);
+        if (!mounted) return;
+        final ids = {..._savedIds};
+        final snapshots = {..._savedSnapshots};
+        if (wasSaved) {
+          ids.remove(event.id);
+          snapshots.remove(event.id);
+        } else {
+          ids.add(event.id);
+          snapshots[event.id] = event;
+        }
+        setState(() {
+          _savedIds = ids;
+          _savedSnapshots = snapshots;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(wasSaved ? 'Removed from your EOT Saved events' : 'Saved to your EOT account'),
+            duration: const Duration(milliseconds: 1500),
+            behavior: SnackBarBehavior.floating,
+            action: wasSaved ? null : SnackBarAction(label: 'Undo', onPressed: () => _toggleSaved(event)),
+          ),
+        );
+      } catch (error) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString()), behavior: SnackBarBehavior.floating),
+        );
+      }
+      return;
+    }
+
     if (wasSaved) {
       await _store.remove(event.id);
     } else {
@@ -281,6 +397,7 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
     _pollTimer?.cancel();
     _debounceTimer?.cancel();
     _api.dispose();
+    _accountApi.dispose();
     _auth.dispose();
     super.dispose();
   }
@@ -323,6 +440,8 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
         authBusy: _authBusy,
         onSignIn: _signIn,
         onSignOut: _signOut,
+        accountSnapshot: _accountSnapshot,
+        accountSyncing: _accountSyncing,
       ),
     ];
 
