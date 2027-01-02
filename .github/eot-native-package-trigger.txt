@@ -1,8 +1,8 @@
 EOT Flutter package request
 Requested through the connected GitHub repository integration.
 Source ref: native-auth-bridge
-Platforms: macOS arm64 and Intel x86_64
+Platforms: android only (universal + arm64-v8a, armeabi-v7a and x86_64 split APKs)
 Build mode: debug
-Purpose: rebuild Android ABI-specific APKs after correcting Gradle output collection for split builds.
+Purpose: rebuild ABI-specific APKs after fixing shell-escaped APK listing in the package step.
 Floot native builds: prohibited; use GitHub-hosted standard runners only.
-Request sequence: 17
+Request sequence: 18
