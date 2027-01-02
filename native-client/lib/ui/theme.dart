@@ -26,6 +26,43 @@ class EotTheme {
     final chipFill = glassChrome ? const Color(0x553E3B47) : panel;
     final chipSelected = glassChrome ? const Color(0x664F3A70) : purple;
     final sheetSurface = glassChrome ? const Color(0xF21B1822) : panel;
+    final glassBorder = glassChrome ? const Color(0x66FFFFFF) : border;
+    final filledActionStyle = glassChrome
+        ? FilledButton.styleFrom(
+            backgroundColor: const Color(0x663E3B47),
+            foregroundColor: silver,
+            disabledBackgroundColor: const Color(0x332C2932),
+            disabledForegroundColor: muted,
+            padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 13),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: glassBorder),
+            ),
+          )
+        : null;
+    final outlinedActionStyle = glassChrome
+        ? OutlinedButton.styleFrom(
+            backgroundColor: const Color(0x223E3B47),
+            foregroundColor: silver,
+            side: BorderSide(color: glassBorder),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          )
+        : null;
+    final textActionStyle = glassChrome
+        ? TextButton.styleFrom(
+            foregroundColor: purple,
+            overlayColor: purple.withValues(alpha: .12),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          )
+        : null;
+    final glassIconStyle = glassChrome
+        ? IconButton.styleFrom(
+            foregroundColor: silver,
+            backgroundColor: const Color(0x22FFFFFF),
+            side: BorderSide(color: glassBorder),
+          )
+        : null;
 
     return ThemeData(
       useMaterial3: true,
@@ -40,6 +77,10 @@ class EotTheme {
           borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
         ),
       ),
+      filledButtonTheme: FilledButtonThemeData(style: filledActionStyle),
+      outlinedButtonTheme: OutlinedButtonThemeData(style: outlinedActionStyle),
+      textButtonTheme: TextButtonThemeData(style: textActionStyle),
+      iconButtonTheme: IconButtonThemeData(style: glassIconStyle),
       popupMenuTheme: PopupMenuThemeData(
         color: sheetSurface,
         surfaceTintColor: Colors.transparent,
