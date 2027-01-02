@@ -86,10 +86,10 @@ The workflow produces an app ZIP for both modes and a DMG in release mode. Xcode
 
 ### Windows
 
-The workflow produces a complete Windows x64 application-folder ZIP (EXE plus Flutter DLLs and data files). It does not pretend that a single EXE is the whole application.
+The workflow produces a complete Windows x64 application-folder ZIP (EXE plus Flutter DLLs and data files) and a per-user Inno Setup installer EXE. The setup installs the full bundle under the user's LocalAppData Programs folder, creates a Start Menu shortcut, offers an optional desktop shortcut, and includes an uninstaller.
 
 - The ZIP can be tested without a Microsoft Store account.
-- It is not currently an MSI/MSIX installer and is not Authenticode-signed; Windows SmartScreen may show a warning.
+- The Inno Setup EXE is not Authenticode-signed; Windows SmartScreen may show a warning. The workflow does not yet produce an MSIX/MSIXBundle for Microsoft Store submission.
 - Microsoft's current Partner Center onboarding says individual and company Store developer registration can be free through the new onboarding route, subject to identity/business verification. Choose the correct account type: an individual account is for non-business publishing; a company account requires the appropriate legal business identity.
 - Publishing through Microsoft Store requires a reserved Store app identity and an appropriate MSIX/MSIXBundle submission package. The current workflow does not submit to Partner Center or make a store listing.
 
