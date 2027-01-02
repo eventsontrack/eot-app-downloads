@@ -127,7 +127,31 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
     _accountSyncing = true;
     if (mounted) setState(() {});
     try {
-      final snapshot = await _accountApi.fetchSnapshot();
+      var snapshot = await _accountApi.fetchSnapshot();
+
+      // Preserve existing device-only choices when a user first connects the
+      // native app to their EOT account. Cloud records remain authoritative
+      // after this one-time merge.
+      final localSaved = await _store.savedIds();
+      final localFollowed = await _store.followedArtistIds();
+      for (final eventId in localSaved.difference(snapshot.savedEventIds)) {
+        try {
+          await _accountApi.setEventSaved(eventId, true);
+        } catch (_) {
+          // An event may have been removed since it was saved locally.
+        }
+      }
+      for (final artistId in localFollowed.difference(snapshot.followedArtistIds)) {
+        try {
+          await _accountApi.setArtistFollowed(artistId, true);
+        } catch (_) {
+          // An artist may no longer be published.
+        }
+      }
+      if (localSaved.isNotEmpty || localFollowed.isNotEmpty) {
+        snapshot = await _accountApi.fetchSnapshot();
+      }
+
       final cloudSnapshots = <String, EotEvent>{};
       for (final json in snapshot.savedEvents) {
         final event = EotEvent.fromJson(json);
@@ -429,7 +453,11 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
         snapshots: _savedSnapshots,
         onToggleSaved: _toggleSaved,
       ),
-      AchievementsScreen(leaderboard: _weeklyLeaderboard),
+      AchievementsScreen(
+        leaderboard: _weeklyLeaderboard,
+        accountPoints: _accountSnapshot?.points,
+        accountSignedIn: _authUser != null,
+      ),
       UpdatesScreen(
         announcements: data?.announcements ?? const [],
         events: data?.events ?? const [],
