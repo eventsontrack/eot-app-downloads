@@ -147,7 +147,7 @@ class EotAccountApi {
     if (token == null || token.trim().isEmpty) {
       throw const EotAccountApiException('Sign in to your EOT account first.');
     }
-    if (token.contains('\\r') || token.contains('\\n') || token.contains(';')) {
+    if (token.contains('\r') || token.contains('\n') || token.contains(';')) {
       throw const EotAccountApiException('The stored EOT session is invalid. Please sign in again.');
     }
 
