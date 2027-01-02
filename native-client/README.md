@@ -1,6 +1,6 @@
 # EOT Native Client — Preparation Source
 
-This folder is the source for a genuine native-rendered EOT application for iOS, macOS and Windows. It is not a web app embedded in a WebView.
+This folder is the source for a genuine native-rendered EOT application for Android, iOS, macOS and Windows. It is not a web app embedded in a WebView.
 
 ## Current implementation
 
@@ -59,11 +59,13 @@ Until that exists:
 
 ## Platform project files
 
-The ios/, macos/ and windows/ folders are generated Flutter project scaffolds and source configuration only. No iOS, macOS or Windows binary has been packaged or tested on a real device.
+The android/, ios/, macos/ and windows/ folders contain separate platform project scaffolds and source configuration. Android includes a real FlutterActivity entry point, Gradle project, INTERNET permission, EOT dark launch screen, legacy launcher icons and Android 8+ adaptive icon resources. No Android, iOS, macOS or Windows binary has been packaged or tested on a real device.
 
-Bundle identifier: in.eventsontrack.app
+Application ID / bundle identifier: in.eventsontrack.app
 
-The supplied official EOT app mark is stored at `assets/branding/eot-app-icon-256.webp`. The tooling script `tooling/generate_platform_icons.py` derives all iOS and macOS asset-catalog sizes, iOS launch image sizes and the Windows ICO from that exact source. GitHub Actions regenerates and commits those image assets when the source changes. The mobile app header and iOS launch screen use the same EOT mark. Do not substitute generic Flutter placeholder artwork.
+The supplied official EOT app mark is stored at `assets/branding/eot-app-icon-256.webp`. The tooling script `tooling/generate_platform_icons.py` derives Android density and adaptive icons, iOS and macOS asset-catalog icons, iOS launch images and the Windows ICO from that exact source. GitHub Actions regenerates and commits those image assets during source checks. The in-app header and platform launch assets use the same EOT mark. Do not substitute generic Flutter placeholder artwork.
+
+Android release signing is intentionally not configured with a committed key. A private upload keystore and local key.properties must be supplied only at release time; never use the debug signing configuration for a public release.
 
 ## Run source checks
 
