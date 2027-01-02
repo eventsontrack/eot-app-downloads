@@ -21,7 +21,7 @@ class EotApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
         title: 'Events On Track',
         debugShowCheckedModeBanner: false,
-        theme: EotTheme.dark(iosGlass: defaultTargetPlatform == TargetPlatform.iOS),
+        theme: EotTheme.dark(glassChrome: defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.macOS),
         home: const EotHomeShell(),
       );
 }
@@ -310,7 +310,9 @@ class _TopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
+    final platform = Theme.of(context).platform;
+    final isIOS = platform == TargetPlatform.iOS;
+    final isGlassPlatform = isIOS || platform == TargetPlatform.macOS;
     final horizontal = width >= 820 ? 26.0 : 20.0;
     final compact = isIOS && width < 390;
     final row = Row(
@@ -331,15 +333,7 @@ class _TopBar extends StatelessWidget {
                   colors: [Color(0xFFCFB9F2), Color(0xFF6C587F)],
                 ),
               ),
-              child: Text(
-                'E',
-                style: TextStyle(
-                  color: const Color(0xFF17101E),
-                  fontSize: compact ? 23 : 30,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: 'serif',
-                ),
-              ),
+              child: const Icon(Icons.auto_awesome_rounded, color: EotTheme.silver, size: 24),
             ),
           ),
         ),
@@ -354,9 +348,9 @@ class _TopBar extends StatelessWidget {
         Container(
           padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 10, vertical: compact ? 6 : 7),
           decoration: BoxDecoration(
-            color: isIOS ? const Color(0x33FFFFFF) : EotTheme.panel,
+            color: isGlassPlatform ? const Color(0x33FFFFFF) : EotTheme.panel,
             borderRadius: BorderRadius.circular(30),
-            border: isIOS ? Border.all(color: const Color(0x55FFFFFF), width: .7) : null,
+            border: isGlassPlatform ? Border.all(color: const Color(0x55FFFFFF), width: .7) : null,
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Container(width: 7, height: 7, decoration: const BoxDecoration(color: Color(0xFFB995FF), shape: BoxShape.circle)),
@@ -372,16 +366,16 @@ class _TopBar extends StatelessWidget {
           icon: const Icon(Icons.sync_rounded),
           color: EotTheme.silver,
           style: IconButton.styleFrom(
-            backgroundColor: isIOS ? const Color(0x22FFFFFF) : EotTheme.panel,
+            backgroundColor: isGlassPlatform ? const Color(0x22FFFFFF) : EotTheme.panel,
             minimumSize: Size(compact ? 36 : 48, compact ? 36 : 48),
             padding: EdgeInsets.all(compact ? 6 : 8),
-            side: BorderSide(color: isIOS ? const Color(0x55FFFFFF) : EotTheme.border),
+            side: BorderSide(color: isGlassPlatform ? const Color(0x55FFFFFF) : EotTheme.border),
           ),
         ),
       ],
     );
 
-    if (isIOS) {
+    if (isGlassPlatform) {
       return EotFrostedSurface(
         margin: const EdgeInsets.fromLTRB(10, 8, 10, 6),
         padding: const EdgeInsets.fromLTRB(13, 9, 11, 9),
@@ -413,6 +407,9 @@ class _EotNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (desktop && Theme.of(context).platform == TargetPlatform.macOS) {
+      return EotGlassNavigationRail(selectedIndex: selected, onDestinationSelected: onSelected);
+    }
     if (desktop) {
       return Container(
         width: 92,

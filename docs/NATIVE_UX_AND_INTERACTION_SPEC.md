@@ -40,16 +40,17 @@ Use real native navigation and control state:
 - External ticket links open the system browser or the relevant installed ticketing app via the OS link handler, not an embedded EOT web page.
 - Use native share sheets, clipboard and calendar interfaces where the operating system provides them.
 
-## iOS glass UI treatment (iOS only)
+## iOS and macOS glass UI treatment
 
-The iOS interface uses the supplied frosted-glass reference as a visual treatment, not as a content or layout template.
+The iOS and macOS interfaces use the supplied frosted-glass reference as a visual treatment, not as a content or layout template. The reference contributes only the smoky translucent capsule appearance, bright rim, soft depth and recessed selected segment; do not copy its labels, text or application content.
 
-- Keep the exact five iOS bottom destinations in this order: **Discover, Saved, Achievements, Updates and Profile**. The tab bar remains a single floating, rounded capsule with five evenly spaced destinations.
+- Keep the exact five destinations in this order on both platforms: **Discover, Saved, Achievements, Updates and Profile**. iOS uses a single floating, rounded bottom capsule with five evenly spaced destinations. macOS keeps a desktop left rail, presented inside a tall rounded glass capsule so it fits a Mac window without copying the phone layout.
 - Use a smoky translucent graphite / silver surface, a soft background blur, a slim bright silver rim and restrained inner highlights. The selected destination sits in a smaller recessed translucent capsule with clear EOT lavender-purple icon and label emphasis.
 - Apply the same glass language selectively to the iOS top status/header bar, refresh control, search field, filter chips, segmented controls and native sheets where it improves clarity. Keep event artwork and information cards readable; do not turn every content card into glass.
 - Use real Flutter-rendered controls and state. The glass layer must not intercept input, obscure labels, or create a second navigation layer.
 - Respect safe areas and keep all five labels legible on compact iPhones and iPad layouts. iOS keeps the bottom tab bar on iPad rather than switching to the desktop rail.
-- Keep Android, macOS and Windows styling unchanged by this iOS-specific treatment. Do not reproduce any reference-image text, labels or unrelated screen content; the reference contributes only the translucent capsule appearance.
+- Apply the same glass treatment to the macOS top header, refresh action, search fields, filter chips, popup menus and native sheets. The macOS rail uses the same selected-segment material with compact horizontal icon/label rows, while preserving desktop keyboard and pointer use.
+- Keep Android and Windows styling unchanged. Do not reproduce any reference-image text, labels or unrelated screen content; the reference contributes only the translucent capsule appearance.
 - Preserve contrast, VoiceOver labels, dynamic type, 44 pt touch targets and reduced-transparency / reduced-motion accessibility behaviour. Use a solid accessible fallback when transparency is reduced or unavailable.
 
 ## Motion system
@@ -103,7 +104,7 @@ Accessibility and system preferences:
 ## Native platform fit
 
 - iOS: use iOS-style navigation transitions, sheets, keyboard dismissal, safe areas, share sheet and haptic conventions.
-- macOS: support window resizing, keyboard navigation, hover states, command shortcuts, native menus and standard window behaviour.
+- macOS: support window resizing, keyboard navigation, hover states, command shortcuts, native menus and standard window behaviour. Use the glass rail/header and glass search/filter/menu surfaces, but keep event content cards readable and avoid heavy blur over large scrolling regions.
 - Windows: support resize-aware layouts, keyboard navigation, hover/focus states, system title bar/window controls and native file/link handling.
 - Do not force the mobile bottom-navigation layout onto desktop. Use a proper desktop navigation rail/sidebar or adaptive layout while retaining the same EOT visual identity.
 

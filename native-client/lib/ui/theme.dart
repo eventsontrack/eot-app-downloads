@@ -10,7 +10,7 @@ class EotTheme {
   static const muted = Color(0xFF9B93A5);
   static const border = Color(0xFF393143);
 
-  static ThemeData dark({bool iosGlass = false}) {
+  static ThemeData dark({bool glassChrome = false}) {
     final scheme = ColorScheme.fromSeed(
       seedColor: purple,
       brightness: Brightness.dark,
@@ -21,11 +21,11 @@ class EotTheme {
       onSurface: silver,
       outline: border,
     );
-    final inputFill = iosGlass ? const Color(0x66524F5B) : panel;
-    final inputBorder = iosGlass ? const Color(0x66FFFFFF) : border;
-    final chipFill = iosGlass ? const Color(0x553E3B47) : panel;
-    final chipSelected = iosGlass ? const Color(0x664F3A70) : purple;
-    final sheetSurface = iosGlass ? const Color(0xF21B1822) : panel;
+    final inputFill = glassChrome ? const Color(0x66524F5B) : panel;
+    final inputBorder = glassChrome ? const Color(0x66FFFFFF) : border;
+    final chipFill = glassChrome ? const Color(0x553E3B47) : panel;
+    final chipSelected = glassChrome ? const Color(0x664F3A70) : purple;
+    final sheetSurface = glassChrome ? const Color(0xF21B1822) : panel;
 
     return ThemeData(
       useMaterial3: true,
@@ -78,7 +78,7 @@ class EotTheme {
         disabledColor: raised,
         side: BorderSide(color: inputBorder),
         labelStyle: const TextStyle(color: silver, fontWeight: FontWeight.w600),
-        secondaryLabelStyle: TextStyle(color: iosGlass ? silver : ink, fontWeight: FontWeight.w700),
+        secondaryLabelStyle: TextStyle(color: glassChrome ? silver : ink, fontWeight: FontWeight.w700),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
         shape: const StadiumBorder(),
       ),
