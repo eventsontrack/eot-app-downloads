@@ -46,7 +46,7 @@ A free Apple account does **not** provide TestFlight or App Store distribution. 
 
 1. Download the unsigned `EOT-macOS-0.1.0-no-DeveloperID-app.zip`.
 2. Unzip it; the result is **Events On Track.app**.
-3. For a quick test, control-click the app and choose **Open** if macOS shows an unidentified-developer warning. Only bypass that warning for a build you obtained from the EOT project.
+3. For a quick test, control-click the app and choose **Open** if macOS shows an unidentified-developer warning. If it is still blocked, use **System Settings → Privacy & Security → Open Anyway** for this specific app. Only bypass the warning for a build you obtained from the EOT project; do not disable Gatekeeper globally.
 4. For a repeatable development setup, open `native-client/macos/Runner.xcworkspace` in Xcode, sign in with the free Apple Account, choose the Personal Team under **Signing & Capabilities**, and Run on **My Mac**.
 
 The free Personal Team is a local development/testing route, not a public Mac distribution certificate. App Store distribution and Developer ID signing/notarization for distribution outside the Mac App Store require paid Apple Developer Program membership. Apple explains that Developer ID plus notarization is the expected Gatekeeper-compatible route for apps distributed outside the Mac App Store: https://help.apple.com/xcode/mac/current/en.lproj/dev033e997ca.html
