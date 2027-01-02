@@ -59,16 +59,16 @@ The free Personal Team is a local development/testing route, not a public Mac di
 3. The current debug installer is unsigned, so Windows SmartScreen may warn. Only proceed when the installer came from the verified EOT GitHub Actions artifact. Do not disable SmartScreen globally.
 
 **Best no-certificate public route: Microsoft Store MSIX**
-- Individual Microsoft Store developer registration is currently free through the new onboarding route. Existing Partner Center accounts can sign in directly; new individual accounts may need government-ID and selfie verification. Start at https://storedeveloper.microsoft.com. `【turn294122search2】【turn294122search4】`
+- Individual Microsoft Store developer registration is currently free through the new onboarding route. Existing Partner Center accounts can sign in directly; new individual accounts may need government-ID and selfie verification. Start at https://storedeveloper.microsoft.com. See [Microsoft's free individual registration guide](https://learn.microsoft.com/en-us/windows/apps/publish/whats-new-individual-developer).
 - In Partner Center open **Apps and games**, reserve the EOT app name, then open the app's **Product identity** page. Copy these exact public values:
   1. **Package/Identity/Name**
   2. **Package/Identity/Publisher** (normally a `CN=...` value)
   3. **Package/Properties/PublisherDisplayName**
 - The repository now has an optional MSIX build step. Open GitHub Actions → **Package EOT Flutter apps** → **Run workflow**, choose source ref `native-auth-bridge`, platform `windows`, and build mode `debug` for an initial test. Paste all three Product Identity values into the MSIX inputs. They are package metadata, not passwords or account secrets.
-- The workflow will create an unsigned-for-Store `.msix` package. Microsoft Store signs the package when you submit it, so no paid code-signing certificate is needed for this Store route. The package identity and publisher must exactly match Partner Center. `【turn294122search10】【turn676917search0】`
-- In Partner Center create a submission for EOT and upload that `.msix` file under **Packages**, complete the store listing and age/category/privacy declarations, then submit for certification. Microsoft manages Store hosting and signing. `【turn676917search5】【turn676917search8】`
+- The workflow will create an unsigned-for-Store `.msix` package. Microsoft Store signs the package when you submit it, so no paid code-signing certificate is needed for this Store route. The package identity and publisher must exactly match Partner Center. See [Microsoft's Store code-signing explanation](https://learn.microsoft.com/en-us/windows/apps/publish/code-signing-options) and the [MSIX package options](https://pub.dev/packages/msix).
+- In Partner Center create a submission for EOT and upload that `.msix` file under **Packages**, complete the store listing and age/category/privacy declarations, then submit for certification. Microsoft manages Store hosting and signing. See [Flutter's Windows distribution guide](https://docs.flutter.dev/deployment/windows).
 
-The current direct EXE installer is not the recommended Microsoft Store upload. Microsoft's alternative EXE/MSI route requires a trusted code-signing certificate and a hosted, offline, silent installer. MSIX is the easier route here. `【turn294122search10】【turn294122search11】`
+The current direct EXE installer is not the recommended Microsoft Store upload. Microsoft's alternative EXE/MSI route requires a trusted code-signing certificate and a hosted, offline, silent installer. MSIX is the easier route here. See [Microsoft's EXE/MSI submission requirements](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msi/app-package-requirements).
 
 ## What is still not a production release
 
