@@ -3,6 +3,6 @@ Requested through the connected GitHub repository integration.
 Source ref: native-auth-bridge
 Platforms: all (Android, iOS, macOS and Windows)
 Build mode: debug
-Purpose: validate and rebuild all four native clients after routing native member-profile reads/writes through the same authenticated website API used by the EOT web app.
+Purpose: validate and rebuild all four native clients after finalising shared EOT website member-profile syncing and removing stale package-run concurrency blocking.
 Floot native builds: prohibited; use GitHub-hosted standard runners only.
-Request sequence: 11
+Request sequence: 12
