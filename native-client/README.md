@@ -62,6 +62,12 @@ The native app uses the existing EOT account system rather than creating a secon
 
 The Flutter tests cover the OAuth/session flow, authenticated account requests, saved/followed routes, website member-profile reads/writes and the native profile settings screen. A real owner sign-in and authenticated read/write test on a physical device is still required before treating the account integration as production-verified. Native push credentials and device notification delivery are also still pending.
 
+## Local installation and store signing
+
+See [the practical installation and store-signing guide](../docs/LOCAL_INSTALL_AND_STORE_SIGNING.md) for Android ABI selection and ADB diagnostics, iOS Personal Team signing, macOS local testing and Microsoft Store options.
+
+The Android packaging workflow produces separate ARM64, ARMv7 and x86_64 APKs as well as a universal APK. Use the APK that matches the device ABI when troubleshooting a native-library or architecture error.
+
 ## Platform project files
 
 The android/, ios/, macos/ and windows/ folders contain separate platform project scaffolds and source configuration. Android includes a real FlutterActivity entry point, Gradle project, INTERNET permission, EOT dark launch screen, legacy launcher icons and Android 8+ adaptive icon resources. GitHub Actions has produced debug packages for Android, Windows and macOS, plus an unsigned iOS app bundle. These are development builds only; no platform has completed real-device QA.
