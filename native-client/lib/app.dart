@@ -1,14 +1,17 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 
 import 'data/eot_api.dart';
 import 'data/models.dart';
 import 'data/native_store.dart';
+import 'screens/achievements_screen.dart';
 import 'screens/discover_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/saved_screen.dart';
 import 'screens/updates_screen.dart';
+import 'ui/ios_glass.dart';
 import 'ui/theme.dart';
 
 class EotApp extends StatelessWidget {
@@ -18,7 +21,7 @@ class EotApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
         title: 'Events On Track',
         debugShowCheckedModeBanner: false,
-        theme: EotTheme.dark(),
+        theme: EotTheme.dark(iosGlass: defaultTargetPlatform == TargetPlatform.iOS),
         home: const EotHomeShell(),
       );
 }
@@ -232,6 +235,7 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
         snapshots: _savedSnapshots,
         onToggleSaved: _toggleSaved,
       ),
+      AchievementsScreen(leaderboard: _weeklyLeaderboard),
       UpdatesScreen(
         announcements: data?.announcements ?? const [],
         events: data?.events ?? const [],
@@ -239,11 +243,12 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
         onToggleSaved: _toggleSaved,
         onRefresh: _refresh,
       ),
-      ProfileScreen(leaderboard: _weeklyLeaderboard),
+      const ProfileScreen(),
     ];
 
     return LayoutBuilder(builder: (context, constraints) {
-      final desktop = constraints.maxWidth >= 820;
+      final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
+      final desktop = !isIOS && constraints.maxWidth >= 820;
       final nav = _EotNavigation(selected: _tab, onSelected: (index) => setState(() => _tab = index), desktop: desktop);
       return Scaffold(
         body: SafeArea(
@@ -305,64 +310,85 @@ class _TopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    return Container(
-      padding: EdgeInsets.fromLTRB(width >= 820 ? 26 : 20, 15, width >= 820 ? 26 : 20, 14),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: EotTheme.border, width: .6))),
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(13),
-            child: Image.asset(
-              'assets/branding/eot-app-icon.png',
+    final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
+    final horizontal = width >= 820 ? 26.0 : 20.0;
+    final row = Row(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(13),
+          child: Image.asset(
+            'assets/branding/eot-app-icon.png',
+            width: 43,
+            height: 43,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) => Container(
               width: 43,
               height: 43,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => Container(
-                width: 43,
-                height: 43,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Color(0xFFCFB9F2), Color(0xFF6C587F)],
-                  ),
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0xFFCFB9F2), Color(0xFF6C587F)],
                 ),
-                child: const Text(
-                  'E',
-                  style: TextStyle(
-                    color: Color(0xFF17101E),
-                    fontSize: 30,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: 'serif',
-                  ),
+              ),
+              child: const Text(
+                'E',
+                style: TextStyle(
+                  color: Color(0xFF17101E),
+                  fontSize: 30,
+                  fontWeight: FontWeight.w600,
+                  fontFamily: 'serif',
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 12),
-          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('EVENTS ON TRACK', style: TextStyle(fontSize: 13, letterSpacing: 2.1, fontWeight: FontWeight.w800)),
-            SizedBox(height: 3),
-            Text('YOUR EVENT, OUR PASSION.', style: TextStyle(color: EotTheme.muted, fontSize: 9, letterSpacing: 1.6)),
-          ])),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-            decoration: BoxDecoration(color: EotTheme.panel, borderRadius: BorderRadius.circular(30)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Container(width: 7, height: 7, decoration: const BoxDecoration(color: Color(0xFFB995FF), shape: BoxShape.circle)),
-              const SizedBox(width: 6),
-              Text(syncing ? 'SYNCING' : offline ? 'OFFLINE' : realtimeConnected ? 'LIVE' : 'RECONNECTING', style: TextStyle(color: realtimeConnected && !offline ? EotTheme.purple : EotTheme.muted, fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
-            ]),
+        ),
+        const SizedBox(width: 12),
+        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('EVENTS ON TRACK', style: TextStyle(fontSize: 13, letterSpacing: 2.1, fontWeight: FontWeight.w800)),
+          SizedBox(height: 3),
+          Text('YOUR EVENT, OUR PASSION.', style: TextStyle(color: EotTheme.muted, fontSize: 9, letterSpacing: 1.6)),
+        ])),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          decoration: BoxDecoration(
+            color: isIOS ? const Color(0x332FFFFFF) : EotTheme.panel,
+            borderRadius: BorderRadius.circular(30),
+            border: isIOS ? Border.all(color: const Color(0x55FFFFFF), width: .7) : null,
           ),
-          const SizedBox(width: 8),
-          IconButton(
-            tooltip: lastSynced == null ? 'Refresh EOT data' : 'Last synced ${_relativeTime(lastSynced!)} · Refresh',
-            onPressed: onRefresh,
-            icon: const Icon(Icons.sync_rounded),
-            color: EotTheme.silver,
-            style: IconButton.styleFrom(backgroundColor: EotTheme.panel, side: const BorderSide(color: EotTheme.border)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Container(width: 7, height: 7, decoration: const BoxDecoration(color: Color(0xFFB995FF), shape: BoxShape.circle)),
+            const SizedBox(width: 6),
+            Text(syncing ? 'SYNCING' : offline ? 'OFFLINE' : realtimeConnected ? 'LIVE' : 'RECONNECTING',
+              style: TextStyle(color: realtimeConnected && !offline ? EotTheme.purple : EotTheme.muted, fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        IconButton(
+          tooltip: lastSynced == null ? 'Refresh EOT data' : 'Last synced ${_relativeTime(lastSynced!)} · Refresh',
+          onPressed: onRefresh,
+          icon: const Icon(Icons.sync_rounded),
+          color: EotTheme.silver,
+          style: IconButton.styleFrom(
+            backgroundColor: isIOS ? const Color(0x22FFFFFF) : EotTheme.panel,
+            side: BorderSide(color: isIOS ? const Color(0x55FFFFFF) : EotTheme.border),
           ),
-        ],
-      ),
+        ),
+      ],
+    );
+
+    if (isIOS) {
+      return EotFrostedSurface(
+        margin: const EdgeInsets.fromLTRB(10, 8, 10, 6),
+        padding: const EdgeInsets.fromLTRB(13, 9, 11, 9),
+        radius: 23,
+        child: row,
+      );
+    }
+
+    return Container(
+      padding: EdgeInsets.fromLTRB(horizontal, 15, horizontal, 14),
+      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: EotTheme.border, width: .6))),
+      child: row,
     );
   }
 }
@@ -375,6 +401,7 @@ class _EotNavigation extends StatelessWidget {
   static const _items = [
     (Icons.explore_outlined, Icons.explore_rounded, 'Discover'),
     (Icons.bookmark_border_rounded, Icons.bookmark_rounded, 'Saved'),
+    (Icons.emoji_events_outlined, Icons.emoji_events_rounded, 'Achievements'),
     (Icons.campaign_outlined, Icons.campaign_rounded, 'Updates'),
     (Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
   ];
@@ -393,6 +420,9 @@ class _EotNavigation extends StatelessWidget {
           ],
         ),
       );
+    }
+    if (Theme.of(context).platform == TargetPlatform.iOS) {
+      return EotGlassBottomNavigation(selectedIndex: selected, onDestinationSelected: onSelected);
     }
     return Container(
       decoration: const BoxDecoration(
@@ -448,7 +478,7 @@ class _NavItem extends StatelessWidget {
                     AnimatedContainer(
                       duration: motionDuration,
                       curve: Curves.easeOutCubic,
-                      padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 5),
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                       decoration: BoxDecoration(color: selected ? EotTheme.purple.withValues(alpha: .18) : Colors.transparent, borderRadius: BorderRadius.circular(20)),
                       child: Icon(selected ? item.$2 : item.$1, color: selected ? EotTheme.purple : EotTheme.muted, size: 22),
                     ),

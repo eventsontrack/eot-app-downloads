@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../data/models.dart';
 import '../ui/theme.dart';
 import '../widgets/content_frame.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key, required this.leaderboard});
-  final EotWeeklyLeaderboard? leaderboard;
+  const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -85,15 +83,6 @@ class ProfileScreen extends StatelessWidget {
               );
             },
           ),
-          const SizedBox(height: 24),
-          const _SectionHeading(eyebrow: 'COMMUNITY', title: 'Weekly leaderboard'),
-          const SizedBox(height: 12),
-          _WeeklyLeaderboardCard(data: leaderboard),
-          const SizedBox(height: 24),
-          const _SectionHeading(eyebrow: 'COMING WITH ACCOUNT SYNC', title: 'Your achievements'),
-          const SizedBox(height: 12),
-          const _AchievementPreviewCard(),
-          const SizedBox(height: 12),
           const _PrivacyCard(),
           const SizedBox(height: 12),
           const _NativeExperienceCard(),
@@ -253,155 +242,6 @@ class _CapabilityCard extends StatelessWidget {
       );
 }
 
-class _WeeklyLeaderboardCard extends StatelessWidget {
-  const _WeeklyLeaderboardCard({required this.data});
-  final EotWeeklyLeaderboard? data;
-
-  @override
-  Widget build(BuildContext context) {
-    final rows = data?.leaderboard ?? const <EotWeeklyEntry>[];
-    final winners = data?.winners ?? const <EotWeeklyEntry>[];
-    final displayed = winners.isNotEmpty ? winners : rows;
-    final isEmpty = displayed.isEmpty;
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: EotTheme.panel,
-        border: Border.all(color: EotTheme.border),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.emoji_events_outlined, color: EotTheme.purple, size: 20),
-              const SizedBox(width: 8),
-              const Expanded(child: Text('Weekly EOT leaderboard', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800))),
-              if (data != null)
-                Text(data!.weekStart, style: const TextStyle(color: EotTheme.muted, fontSize: 9, fontWeight: FontWeight.w700)),
-            ],
-          ),
-          const SizedBox(height: 11),
-          AnimatedSwitcher(
-            duration: MediaQuery.of(context).disableAnimations ? Duration.zero : const Duration(milliseconds: 180),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
-            child: isEmpty
-                ? const Padding(
-                    key: ValueKey('leaderboard-empty'),
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Text('No public leaderboard entries for this week yet.', style: TextStyle(color: EotTheme.muted, fontSize: 11)),
-                  )
-                : Column(
-                    key: ValueKey('${data?.weekStart}-${displayed.length}-${displayed.first.points}'),
-                    children: [
-                      for (final row in displayed.take(10))
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 26,
-                                height: 26,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: row.rank == 1 ? EotTheme.purple.withValues(alpha: .20) : EotTheme.raised,
-                                  borderRadius: BorderRadius.circular(9),
-                                ),
-                                child: Text('${row.rank}', style: const TextStyle(color: EotTheme.purple, fontWeight: FontWeight.w900, fontSize: 10)),
-                              ),
-                              const SizedBox(width: 9),
-                              Expanded(
-                                child: Text(
-                                  row.displayName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
-                                ),
-                              ),
-                              Text('${row.points} pts', style: const TextStyle(fontSize: 10, color: EotTheme.muted, fontWeight: FontWeight.w700)),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-          ),
-          if (data?.updatedAt != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text('Updated ${_dateTime(data!.updatedAt!)}', style: const TextStyle(color: EotTheme.muted, fontSize: 9)),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AchievementPreviewCard extends StatelessWidget {
-  const _AchievementPreviewCard();
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(17),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF21182D), Color(0xFF14101B)],
-          ),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: EotTheme.border),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Row(
-              children: [
-                Icon(Icons.auto_awesome_rounded, color: EotTheme.purple, size: 20),
-                SizedBox(width: 8),
-                Expanded(child: Text('Your customizable achievement card', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800))),
-              ],
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Personal points, earned badges, weekly wins, streaks and profile themes are part of the EOT account experience. They will appear here after verified account sync is available.',
-              style: TextStyle(color: EotTheme.muted, fontSize: 11, height: 1.5),
-            ),
-            const SizedBox(height: 14),
-            const Wrap(
-              spacing: 7,
-              runSpacing: 7,
-              children: [
-                _FeatureTag(label: 'Points'),
-                _FeatureTag(label: 'Badges'),
-                _FeatureTag(label: 'Weekly wins'),
-                _FeatureTag(label: 'Streaks'),
-                _FeatureTag(label: 'Profile themes'),
-              ],
-            ),
-          ],
-        ),
-      );
-}
-
-class _FeatureTag extends StatelessWidget {
-  const _FeatureTag({required this.label});
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        decoration: BoxDecoration(
-          color: EotTheme.raised,
-          border: Border.all(color: EotTheme.border),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(label, style: const TextStyle(color: EotTheme.silver, fontSize: 9, fontWeight: FontWeight.w700)),
-      );
-}
-
 class _PrivacyCard extends StatelessWidget {
   const _PrivacyCard();
 
@@ -457,5 +297,3 @@ class _InfoCard extends StatelessWidget {
       );
 }
 
-String _dateTime(DateTime date) =>
-    '${date.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][date.month - 1]} · ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';

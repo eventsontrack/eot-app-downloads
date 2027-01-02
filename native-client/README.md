@@ -4,7 +4,8 @@ This folder is the source for a genuine native-rendered EOT application for Andr
 
 ## Current implementation
 
-- Flutter-rendered navigation and screens for Discover, Saved, Updates and Profile.
+- Flutter-rendered navigation and screens for Discover, Saved, Achievements, Updates and Profile.
+- iOS-only frosted-glass navigation and selected controls: smoky translucent capsule, silver rim, recessed purple active destination; Android, macOS and Windows retain their own EOT styling.
 - Adaptive mobile bottom navigation and desktop navigation rail.
 - EOT black / silver / neon-purple visual direction, with purple selected-tab treatment rather than browser-style blue focus blocks.
 - Event discovery with search, city and category filters.

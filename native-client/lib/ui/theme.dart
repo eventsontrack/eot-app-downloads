@@ -10,7 +10,7 @@ class EotTheme {
   static const muted = Color(0xFF9B93A5);
   static const border = Color(0xFF393143);
 
-  static ThemeData dark() {
+  static ThemeData dark({bool iosGlass = false}) {
     final scheme = ColorScheme.fromSeed(
       seedColor: purple,
       brightness: Brightness.dark,
@@ -21,12 +21,25 @@ class EotTheme {
       onSurface: silver,
       outline: border,
     );
+    final inputFill = iosGlass ? const Color(0x66524F5B) : panel;
+    final inputBorder = iosGlass ? const Color(0x66FFFFFF) : border;
+    final chipFill = iosGlass ? const Color(0x553E3B47) : panel;
+    final chipSelected = iosGlass ? const Color(0x664F3A70) : purple;
+    final sheetSurface = iosGlass ? const Color(0xF21B1822) : panel;
+
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: ink,
       dividerColor: border,
       cardColor: panel,
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: sheetSurface,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+        ),
+      ),
       splashColor: purple.withValues(alpha: .10),
       highlightColor: purple.withValues(alpha: .04),
       textSelectionTheme: const TextSelectionThemeData(
@@ -36,14 +49,14 @@ class EotTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: panel,
+        fillColor: inputFill,
         hintStyle: const TextStyle(color: muted),
         labelStyle: const TextStyle(color: muted),
         prefixIconColor: muted,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
-          borderSide: const BorderSide(color: border),
+          borderSide: BorderSide(color: inputBorder),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
@@ -51,12 +64,12 @@ class EotTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: panel,
-        selectedColor: purple,
+        backgroundColor: chipFill,
+        selectedColor: chipSelected,
         disabledColor: raised,
-        side: const BorderSide(color: border),
+        side: BorderSide(color: inputBorder),
         labelStyle: const TextStyle(color: silver, fontWeight: FontWeight.w600),
-        secondaryLabelStyle: const TextStyle(color: ink, fontWeight: FontWeight.w700),
+        secondaryLabelStyle: TextStyle(color: iosGlass ? silver : ink, fontWeight: FontWeight.w700),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
         shape: const StadiumBorder(),
       ),

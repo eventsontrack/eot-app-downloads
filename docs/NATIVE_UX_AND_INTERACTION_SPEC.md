@@ -40,6 +40,18 @@ Use real native navigation and control state:
 - External ticket links open the system browser or the relevant installed ticketing app via the OS link handler, not an embedded EOT web page.
 - Use native share sheets, clipboard and calendar interfaces where the operating system provides them.
 
+## iOS glass UI treatment (iOS only)
+
+The iOS interface uses the supplied frosted-glass reference as a visual treatment, not as a content or layout template.
+
+- Keep the exact five iOS bottom destinations in this order: **Discover, Saved, Achievements, Updates and Profile**. The tab bar remains a single floating, rounded capsule with five evenly spaced destinations.
+- Use a smoky translucent graphite / silver surface, a soft background blur, a slim bright silver rim and restrained inner highlights. The selected destination sits in a smaller recessed translucent capsule with clear EOT lavender-purple icon and label emphasis.
+- Apply the same glass language selectively to the iOS top status/header bar, refresh control, search field, filter chips, segmented controls and native sheets where it improves clarity. Keep event artwork and information cards readable; do not turn every content card into glass.
+- Use real Flutter-rendered controls and state. The glass layer must not intercept input, obscure labels, or create a second navigation layer.
+- Respect safe areas and keep all five labels legible on compact iPhones and iPad layouts. iOS keeps the bottom tab bar on iPad rather than switching to the desktop rail.
+- Keep Android, macOS and Windows styling unchanged by this iOS-specific treatment. Do not reproduce any reference-image text, labels or unrelated screen content; the reference contributes only the translucent capsule appearance.
+- Preserve contrast, VoiceOver labels, dynamic type, 44 pt touch targets and reduced-transparency / reduced-motion accessibility behaviour. Use a solid accessible fallback when transparency is reduced or unavailable.
+
 ## Motion system
 
 Motion should make state changes understandable and make the app feel polished, not ornamental.
