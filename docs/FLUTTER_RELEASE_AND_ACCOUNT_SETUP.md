@@ -6,7 +6,7 @@ This document describes how the existing Flutter source becomes Android, iOS, ma
 
 - Do not invoke Floot's native/mobile/desktop build or publish operations for this Flutter packaging process.
 - Both Floot native-build units remain reserved.
-- The GitHub Actions package workflow is manual-only (workflow_dispatch). It does not run for pushes or pull requests.
+- The GitHub Actions package workflow supports workflow_dispatch plus a narrowly scoped push trigger. Only changing .github/eot-native-package-trigger.txt on main starts a push build; ordinary app/source pushes and pull requests do not.
 - Do not run the package workflow as a test until the owner explicitly asks for actual packages.
 - Use the public repository's standard GitHub-hosted runners only. Do not choose larger paid runners.
 - Never put signing certificates, keystores, passwords, Apple credentials, or admin keys in source control or chat.
@@ -17,19 +17,19 @@ Flutter source: native-client/
 
 Branch: native-client-preparation
 
-Manual workflow: .github/workflows/package-native-clients.yml
+Build workflow: .github/workflows/package-native-clients.yml
 
-The workflow file is on the repository default branch so GitHub exposes its manual Run workflow button. Its source_ref input defaults to native-client-preparation and each job explicitly checks out that Flutter source ref. It first runs Flutter analysis and tests, then builds only the selected platform(s). It uploads each platform's result as a short-lived GitHub Actions artifact (7-day retention), includes SHA-256 checksums and a build-info.txt provenance record. No GitHub Release is created or published automatically.
+The workflow file is on the repository default branch. It exposes a manual Run workflow button and also accepts a single-purpose build request when .github/eot-native-package-trigger.txt changes on main. Its defaults are source_ref=native-client-preparation, platform=all and build_mode=debug. Each job explicitly checks out that Flutter source ref. It first runs Flutter analysis and tests, then builds the selected platform(s). It uploads each platform's result as a short-lived GitHub Actions artifact (7-day retention), includes SHA-256 checksums and a build-info.txt provenance record. No GitHub Release is created or published automatically.
 
 To run it, only when the owner has asked to make packages:
 1. Open GitHub Actions in the repository.
-2. Select **Package EOT Flutter apps (manual only)**.
+2. Select **Package EOT Flutter apps (manual or explicit build request)**.
 3. Keep source_ref set to native-client-preparation unless a reviewed release tag is being packaged.
 4. Choose all or one platform.
 5. Choose debug for personal testing or release for release preparation.
 6. Download the resulting platform artifacts from that Actions run.
 
-The workflow is manual-only. A source push cannot create an APK, IPA, DMG, or Windows package.
+Ordinary source pushes cannot create packages. Only the dedicated marker file can request a push-based build; the workflow is also available through the manual Run workflow button.
 
 ## Platform outputs and account restrictions
 
