@@ -82,4 +82,92 @@ void main() {
     await tester.pumpAndSettle();
     expect(selected, 2);
   });
+  testWidgets('iOS selected glass capsule animates smoothly between destinations', (tester) async {
+    var selected = 0;
+    late StateSetter rebuild;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.iOS),
+        home: StatefulBuilder(
+          builder: (context, setState) {
+            rebuild = setState;
+            return Scaffold(
+              bottomNavigationBar: EotGlassBottomNavigation(
+                selectedIndex: selected,
+                onDestinationSelected: (index) => setState(() => selected = index),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle(const Duration(milliseconds: 30));
+
+    final indicator = find.byKey(const ValueKey('eot-glass-selected-indicator'));
+    final start = tester.getCenter(indicator);
+    rebuild(() => selected = 4);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 180));
+    final middle = tester.getCenter(indicator);
+    await tester.pump(const Duration(milliseconds: 320));
+    final finish = tester.getCenter(indicator);
+
+    expect((middle.dx - start.dx).abs(), greaterThan(1));
+    expect((finish.dx - start.dx).abs(), greaterThan(120));
+  });
+
+  testWidgets('macOS selected glass capsule animates vertically between destinations', (tester) async {
+    var selected = 0;
+    late StateSetter rebuild;
+    await tester.binding.setSurfaceSize(const Size(900, 720));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.macOS),
+        home: StatefulBuilder(
+          builder: (context, setState) {
+            rebuild = setState;
+            return Scaffold(
+              body: Row(children: [
+                EotGlassNavigationRail(
+                  selectedIndex: selected,
+                  onDestinationSelected: (index) => setState(() => selected = index),
+                ),
+                const Expanded(child: SizedBox()),
+              ]),
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle(const Duration(milliseconds: 30));
+
+    final indicator = find.byKey(const ValueKey('eot-glass-rail-selected-indicator'));
+    final start = tester.getCenter(indicator);
+    rebuild(() => selected = 4);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    final middle = tester.getCenter(indicator);
+    await tester.pump(const Duration(milliseconds: 330));
+    final finish = tester.getCenter(indicator);
+
+    expect((middle.dy - start.dy).abs(), greaterThan(1));
+    expect((finish.dy - start.dy).abs(), greaterThan(120));
+  });
+
+  testWidgets('reduced motion removes the moving glass highlight', (tester) async {
+    await tester.pumpWidget(
+      const MediaQuery(
+        data: MediaQueryData(disableAnimations: true),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(child: EotFrostedSurface(child: Text('Glass surface'))),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('eot-glass-sheen')), findsNothing);
+    expect(find.text('Glass surface'), findsOneWidget);
+  });
+
 }

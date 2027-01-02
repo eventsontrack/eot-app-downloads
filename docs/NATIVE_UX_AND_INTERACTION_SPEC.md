@@ -55,29 +55,29 @@ The iOS and macOS interfaces use the supplied frosted-glass reference as a visua
 
 ## Motion system
 
-Motion should make state changes understandable and make the app feel polished, not ornamental.
+Motion should make state changes understandable and make the app feel polished, not ornamental. Use one coherent motion language across Android, iOS, macOS and Windows; reserve richer reflective effects for iOS/macOS glass chrome.
 
 Recommended durations:
-- Press feedback: 90–140 ms.
-- Small state changes and chips: 140–190 ms.
-- Tab transitions and panel changes: 180–240 ms.
-- Event/artist detail transitions: 220–280 ms.
-- Bottom sheets and dialogs: 220–300 ms.
-- Loading shimmer: slow and low contrast; use only when the request is actually loading.
+- Press feedback: 120–160 ms.
+- Small state changes and chips: 160–210 ms.
+- Tab transitions and panel changes: 220–270 ms.
+- Glass selection travel: 420–480 ms with a restrained ease-out-back spring.
+- Event/artist detail transitions: 220–300 ms.
+- Glass specular sweep: one subtle 1.2–1.4 second pass on surface entry or selection; never run an endless idle animation.
 
 Motion patterns:
-- Use a soft fade + short 8–12 logical-pixel slide for page/panel changes.
-- Use a restrained scale response (about 0.98–0.99) during press, then return smoothly to 1.0.
-- Animate the selected bottom-navigation indicator between tabs; do not animate a full rectangular block across the entire tab.
-- Crossfade event poster images when loaded. While loading, show a branded skeleton; on failure, show a consistent dark-purple fallback with a small event/artist glyph and a retry action.
-- Use layout-aware list insertion/removal and subtle card fade/slide only when events genuinely change.
+- Use a soft fade + short 8–12 logical-pixel slide + subtle 0.985-to-1.0 scale for page/panel changes.
+- Use a restrained 0.985 scale response while a content card is pressed and a 1.008 hover lift on desktop; return smoothly to rest on release/exit.
+- Animate the iOS selected capsule horizontally between all five tab destinations and the macOS selected capsule vertically between rail destinations. Do not animate a full rectangular block across the entire navigation.
+- On iOS/macOS glass chrome, use a single soft reflective highlight sweep on entry/selection, a slim bright rim, spring-eased selected-segment travel and a scale/fade icon swap. Keep reflections low-opacity and clipped to the glass surface.
+- Crossfade event poster images when loaded. Preserve the existing branded poster fallback.
 - Do not replay page-entry animations on every small realtime update.
 - Do not auto-scroll the user when live records arrive. Show a discreet “New events”/“Updates available” affordance and let the user refresh.
-- Keep the animation frame work light on older phones and low-power laptops; avoid large blur, heavy particle systems and continuously running background animations.
+- Keep animation frame work light on older phones and low-power laptops; do not keep background controllers ticking when idle.
 
 Accessibility and system preferences:
 - Respect iOS Reduce Motion, Android Remove animations, Windows animation settings and equivalent platform accessibility preferences.
-- When reduced motion is enabled, replace large movement with a short opacity/colour change.
+- When reduced motion is enabled, stop the glass reflection sweep, remove scale/slide movement and use immediate or short opacity/colour changes. The glass surface remains fully legible and functional.
 - Maintain readable contrast and scalable text.
 - Set touch targets to at least 44 pt on iOS and 48 logical dp on Android; provide keyboard focus and shortcut support on macOS/Windows.
 - Provide screen-reader labels, semantic roles, focus order and keyboard traversal.

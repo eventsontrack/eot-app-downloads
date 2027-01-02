@@ -5,7 +5,8 @@ This folder is the source for a genuine native-rendered EOT application for Andr
 ## Current implementation
 
 - Flutter-rendered navigation and screens for Discover, Saved, Achievements, Updates and Profile.
-- iOS frosted-glass five-tab capsule and macOS frosted-glass desktop navigation rail, with a shared smoky graphite surface, silver rim, translucent recessed selection and EOT-purple active state. Android and Windows retain their own EOT styling.
+- iOS frosted-glass five-tab capsule and macOS frosted-glass desktop navigation rail, with a shared smoky graphite surface, silver rim, one-shot specular reflection, spring-eased moving selection capsule and animated icon swap. Android and Windows retain their own EOT styling.
+- Coordinated motion across all platforms: layered fade/slide/scale page transitions, animated navigation icon/label states and subtle pressed/hover depth on event cards, respecting system reduced-motion settings.
 - Adaptive mobile bottom navigation and desktop navigation rail; macOS always retains the glass sidebar at narrow and wide window sizes.
 - EOT black / silver / neon-purple visual direction, with purple selected-tab treatment rather than browser-style blue focus blocks.
 - Event discovery with search, city and category filters.

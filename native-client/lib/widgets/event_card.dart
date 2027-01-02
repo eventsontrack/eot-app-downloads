@@ -3,6 +3,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/models.dart';
+import '../ui/motion.dart';
 import '../ui/theme.dart';
 
 class EotEventCard extends StatelessWidget {
@@ -24,7 +25,8 @@ class EotEventCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final date = _dateRange(event.eventDate, event.endDate);
-    return Container(
+    return EotInteractiveScale(
+      child: Container(
       margin: const EdgeInsets.only(bottom: 13),
       decoration: BoxDecoration(
         color: EotTheme.panel,
@@ -118,7 +120,7 @@ class EotEventCard extends StatelessWidget {
           ),
         ),
       ),
-    );
+      ));
   }
 }
 

@@ -12,6 +12,7 @@ import 'screens/profile_screen.dart';
 import 'screens/saved_screen.dart';
 import 'screens/updates_screen.dart';
 import 'ui/ios_glass.dart';
+import 'ui/motion.dart';
 import 'ui/theme.dart';
 
 class EotApp extends StatelessWidget {
@@ -278,11 +279,18 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
                                       ? Duration.zero
                                       : const Duration(milliseconds: 190),
                                   curve: Curves.easeOutCubic,
-                                  child: IgnorePointer(
-                                    ignoring: _tab != index,
-                                    child: TickerMode(
-                                      enabled: _tab == index,
-                                      child: pages[index],
+                                  child: AnimatedScale(
+                                    scale: _tab == index ? 1 : .985,
+                                    duration: MediaQuery.of(context).disableAnimations
+                                        ? Duration.zero
+                                        : const Duration(milliseconds: 250),
+                                    curve: Curves.easeOutCubic,
+                                    child: IgnorePointer(
+                                      ignoring: _tab != index,
+                                      child: TickerMode(
+                                        enabled: _tab == index,
+                                        child: pages[index],
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -453,7 +461,28 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.of(context).disableAnimations;
-    final motionDuration = reduceMotion ? Duration.zero : const Duration(milliseconds: 170);
+    final motionDuration = reduceMotion ? Duration.zero : const Duration(milliseconds: 190);
+    Widget animatedIcon(double size) => AnimatedSwitcher(
+          duration: motionDuration,
+          switchInCurve: Curves.easeOutBack,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: .78, end: 1).animate(
+                CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
+              ),
+              child: child,
+            ),
+          ),
+          child: Icon(
+            selected ? item.$2 : item.$1,
+            key: ValueKey(selected ? 'selected-${item.$3}' : 'idle-${item.$3}'),
+            color: selected ? EotTheme.purple : EotTheme.muted,
+            size: size,
+          ),
+        );
+
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: desktop ? 8 : 3, vertical: desktop ? 6 : 0),
       child: Material(
@@ -462,10 +491,12 @@ class _NavItem extends StatelessWidget {
           borderRadius: BorderRadius.circular(19),
           splashColor: reduceMotion ? Colors.transparent : EotTheme.purple.withValues(alpha: .10),
           highlightColor: reduceMotion ? Colors.transparent : EotTheme.purple.withValues(alpha: .04),
+          hoverColor: EotTheme.purple.withValues(alpha: .07),
+          focusColor: EotTheme.purple.withValues(alpha: .12),
           onTap: onTap,
           child: AnimatedContainer(
             duration: motionDuration,
-            curve: Curves.easeOut,
+            curve: Curves.easeOutCubic,
             padding: EdgeInsets.symmetric(horizontal: desktop ? 8 : 5, vertical: 8),
             decoration: BoxDecoration(
               color: selected ? const Color(0x332A1D3B) : Colors.transparent,
@@ -474,9 +505,19 @@ class _NavItem extends StatelessWidget {
             ),
             child: desktop
                 ? Column(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(selected ? item.$2 : item.$1, color: selected ? EotTheme.purple : EotTheme.muted, size: 22),
+                    AnimatedScale(
+                      scale: selected && !reduceMotion ? 1.08 : 1,
+                      duration: motionDuration,
+                      curve: Curves.easeOutBack,
+                      child: animatedIcon(22),
+                    ),
                     const SizedBox(height: 6),
-                    Text(item.$3, style: TextStyle(fontSize: 10, color: selected ? EotTheme.purple : EotTheme.muted, fontWeight: selected ? FontWeight.w800 : FontWeight.w500)),
+                    AnimatedDefaultTextStyle(
+                      duration: motionDuration,
+                      curve: Curves.easeOutCubic,
+                      style: TextStyle(fontSize: 10, color: selected ? EotTheme.purple : EotTheme.muted, fontWeight: selected ? FontWeight.w800 : FontWeight.w500),
+                      child: Text(item.$3),
+                    ),
                   ])
                 : Column(mainAxisSize: MainAxisSize.min, children: [
                     AnimatedContainer(
@@ -484,12 +525,22 @@ class _NavItem extends StatelessWidget {
                       curve: Curves.easeOutCubic,
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                       decoration: BoxDecoration(color: selected ? EotTheme.purple.withValues(alpha: .18) : Colors.transparent, borderRadius: BorderRadius.circular(20)),
-                      child: Icon(selected ? item.$2 : item.$1, color: selected ? EotTheme.purple : EotTheme.muted, size: 22),
+                      child: AnimatedScale(
+                        scale: selected && !reduceMotion ? 1.08 : 1,
+                        duration: motionDuration,
+                        curve: Curves.easeOutBack,
+                        child: animatedIcon(22),
+                      ),
                     ),
                     const SizedBox(height: 3),
                     FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text(item.$3, maxLines: 1, style: TextStyle(fontSize: 9, color: selected ? EotTheme.purple : EotTheme.muted, fontWeight: selected ? FontWeight.w800 : FontWeight.w500)),
+                      child: AnimatedDefaultTextStyle(
+                        duration: motionDuration,
+                        curve: Curves.easeOutCubic,
+                        style: TextStyle(fontSize: 9, color: selected ? EotTheme.purple : EotTheme.muted, fontWeight: selected ? FontWeight.w800 : FontWeight.w500),
+                        child: Text(item.$3, maxLines: 1),
+                      ),
                     ),
                   ]),
           ),
