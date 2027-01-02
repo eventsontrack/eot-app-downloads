@@ -1,0 +1,110 @@
+name: EOT Android ARMv7 compatibility build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/android-armv7-trigger.txt
+
+permissions:
+  contents: read
+
+jobs:
+  android-armv7:
+    name: Build and validate 32-bit ARMv7 APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out EOT native source
+        uses: actions/checkout@v4
+        with:
+          ref: native-auth-bridge
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve Flutter dependencies
+        working-directory: native-client
+        run: flutter pub get
+
+      - name: Set up Gradle wrapper
+        working-directory: native-client/android
+        run: |
+          gradle wrapper --gradle-version 9.5.0
+          chmod +x gradlew
+
+      - name: Build ARMv7-only APK
+        working-directory: native-client
+        env:
+          EOT_BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          BUILD_CODE=$((1000 + EOT_BUILD_NUMBER))
+          flutter build apk --debug --target-platform android-arm --build-number "$BUILD_CODE"
+
+      - name: Verify ARMv7 native libraries and stage package
+        working-directory: native-client
+        env:
+          EOT_BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          APK=""
+          while IFS= read -r candidate; do
+            if python3 - "$candidate" <<'PY'
+          import sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              names = set(z.namelist())
+          required = {
+              "lib/armeabi-v7a/libflutter.so",
+              "lib/armeabi-v7a/libsqlite3.so",
+              "lib/armeabi-v7a/libdartjni.so",
+          }
+          sys.exit(0 if required.issubset(names)
+                   and "lib/arm64-v8a/libflutter.so" not in names
+                   and "lib/x86_64/libflutter.so" not in names else 1)
+          PY
+            then
+              APK="$candidate"
+              break
+            fi
+          done < <(find build/app/outputs -type f -name '*.apk' -print | sort)
+
+          if [[ -z "$APK" ]]; then
+            echo "No pure armeabi-v7a APK with Flutter, Dart JNI and SQLite libraries was produced." >&2
+            find build/app/outputs -type f -name '*.apk' -print -exec ls -lh {} \; >&2 || true
+            exit 1
+          fi
+
+          VERSION="$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml | tr -d '"' | tr -d "'")"
+          OUT="$RUNNER_TEMP/eot-armv7"
+          mkdir -p "$OUT"
+          cp "$APK" "$OUT/EOT-Android-$VERSION-armv7-debug.apk"
+          {
+            echo "product=Events On Track"
+            echo "platform=Android"
+            echo "architecture=armeabi-v7a"
+            echo "source_ref=native-auth-bridge"
+            echo "source_commit=$(git rev-parse HEAD)"
+            echo "build_mode=debug"
+            echo "build_number=$EOT_BUILD_NUMBER"
+            echo "android_version_code=$((1000 + EOT_BUILD_NUMBER))"
+            echo "version=$VERSION"
+          } > "$OUT/build-info.txt"
+          (cd "$OUT" && sha256sum * > SHA256SUMS.txt)
+          ls -lh "$OUT"
+
+      - name: Upload 32-bit ARMv7 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: EOT-Android-armv7-debug-${{ github.run_number }}
+          path: ${{ runner.temp }}/eot-armv7/*
+          if-no-files-found: error
+          retention-days: 7
