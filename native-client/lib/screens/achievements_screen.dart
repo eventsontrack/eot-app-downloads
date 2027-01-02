@@ -15,8 +15,6 @@ class AchievementsScreen extends StatelessWidget {
     final entries = winners.isNotEmpty
         ? winners
         : (leaderboard?.leaderboard ?? const <EotWeeklyEntry>[]);
-    final hasPublishedData = leaderboard != null && entries.isNotEmpty;
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
 
     return EotContentFrame(
       child: ListView(
@@ -65,7 +63,6 @@ class AchievementsScreen extends StatelessWidget {
             data: leaderboard,
             entries: entries,
             isWinnersView: winners.isNotEmpty,
-            reduceMotion: reduceMotion,
           ),
           const SizedBox(height: 25),
           const _SectionTitle(eyebrow: 'YOUR PERSONAL JOURNEY', title: 'Achievements and milestones'),
@@ -99,13 +96,11 @@ class _LeaderboardPanel extends StatelessWidget {
     required this.data,
     required this.entries,
     required this.isWinnersView,
-    required this.reduceMotion,
   });
 
   final EotWeeklyLeaderboard? data;
   final List<EotWeeklyEntry> entries;
   final bool isWinnersView;
-  final bool reduceMotion;
 
   @override
   Widget build(BuildContext context) {

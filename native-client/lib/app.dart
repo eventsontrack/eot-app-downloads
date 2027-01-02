@@ -312,18 +312,19 @@ class _TopBar extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
     final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
     final horizontal = width >= 820 ? 26.0 : 20.0;
+    final compact = isIOS && width < 390;
     final row = Row(
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(13),
           child: Image.asset(
             'assets/branding/eot-app-icon.png',
-            width: 43,
-            height: 43,
+            width: compact ? 36 : 43,
+            height: compact ? 36 : 43,
             fit: BoxFit.cover,
             errorBuilder: (context, error, stackTrace) => Container(
-              width: 43,
-              height: 43,
+              width: compact ? 36 : 43,
+              height: compact ? 36 : 43,
               alignment: Alignment.center,
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
@@ -334,7 +335,7 @@ class _TopBar extends StatelessWidget {
                 'E',
                 style: TextStyle(
                   color: Color(0xFF17101E),
-                  fontSize: 30,
+                  fontSize: compact ? 23 : 30,
                   fontWeight: FontWeight.w600,
                   fontFamily: 'serif',
                 ),
@@ -342,27 +343,29 @@ class _TopBar extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 12),
-        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('EVENTS ON TRACK', style: TextStyle(fontSize: 13, letterSpacing: 2.1, fontWeight: FontWeight.w800)),
-          SizedBox(height: 3),
-          Text('YOUR EVENT, OUR PASSION.', style: TextStyle(color: EotTheme.muted, fontSize: 9, letterSpacing: 1.6)),
+        SizedBox(width: compact ? 8 : 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('EVENTS ON TRACK', maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: compact ? 10 : 13, letterSpacing: compact ? 1.1 : 2.1, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 3),
+          Text('YOUR EVENT, OUR PASSION.', maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: EotTheme.muted, fontSize: compact ? 7 : 9, letterSpacing: compact ? .6 : 1.6)),
         ])),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 10, vertical: compact ? 6 : 7),
           decoration: BoxDecoration(
-            color: isIOS ? const Color(0x332FFFFFF) : EotTheme.panel,
+            color: isIOS ? const Color(0x33FFFFFF) : EotTheme.panel,
             borderRadius: BorderRadius.circular(30),
             border: isIOS ? Border.all(color: const Color(0x55FFFFFF), width: .7) : null,
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Container(width: 7, height: 7, decoration: const BoxDecoration(color: Color(0xFFB995FF), shape: BoxShape.circle)),
             const SizedBox(width: 6),
-            Text(syncing ? 'SYNCING' : offline ? 'OFFLINE' : realtimeConnected ? 'LIVE' : 'RECONNECTING',
-              style: TextStyle(color: realtimeConnected && !offline ? EotTheme.purple : EotTheme.muted, fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
+            Text(syncing ? (compact ? 'SYNC' : 'SYNCING') : offline ? 'OFFLINE' : realtimeConnected ? 'LIVE' : (compact ? 'WAIT' : 'RECONNECTING'),
+              style: TextStyle(color: realtimeConnected && !offline ? EotTheme.purple : EotTheme.muted, fontSize: compact ? 8 : 10, letterSpacing: compact ? .5 : 1.2, fontWeight: FontWeight.w800)),
           ]),
         ),
-        const SizedBox(width: 8),
+        SizedBox(width: compact ? 5 : 8),
         IconButton(
           tooltip: lastSynced == null ? 'Refresh EOT data' : 'Last synced ${_relativeTime(lastSynced!)} · Refresh',
           onPressed: onRefresh,
@@ -370,6 +373,8 @@ class _TopBar extends StatelessWidget {
           color: EotTheme.silver,
           style: IconButton.styleFrom(
             backgroundColor: isIOS ? const Color(0x22FFFFFF) : EotTheme.panel,
+            minimumSize: Size(compact ? 36 : 48, compact ? 36 : 48),
+            padding: EdgeInsets.all(compact ? 6 : 8),
             side: BorderSide(color: isIOS ? const Color(0x55FFFFFF) : EotTheme.border),
           ),
         ),
@@ -483,7 +488,10 @@ class _NavItem extends StatelessWidget {
                       child: Icon(selected ? item.$2 : item.$1, color: selected ? EotTheme.purple : EotTheme.muted, size: 22),
                     ),
                     const SizedBox(height: 3),
-                    Text(item.$3, style: TextStyle(fontSize: 10, color: selected ? EotTheme.purple : EotTheme.muted, fontWeight: selected ? FontWeight.w800 : FontWeight.w500)),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(item.$3, maxLines: 1, style: TextStyle(fontSize: 9, color: selected ? EotTheme.purple : EotTheme.muted, fontWeight: selected ? FontWeight.w800 : FontWeight.w500)),
+                    ),
                   ]),
           ),
         ),

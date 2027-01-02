@@ -40,6 +40,15 @@ class EotTheme {
           borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
         ),
       ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: sheetSurface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: inputBorder),
+        ),
+        textStyle: const TextStyle(color: silver),
+      ),
       splashColor: purple.withValues(alpha: .10),
       highlightColor: purple.withValues(alpha: .04),
       textSelectionTheme: const TextSelectionThemeData(
