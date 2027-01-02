@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'theme.dart';
 
-/// A restrained, native-rendered frosted surface for iOS chrome.
+/// Shared native-rendered frosted-glass chrome for iOS and macOS.
 class EotFrostedSurface extends StatelessWidget {
   const EotFrostedSurface({
     super.key,
@@ -68,7 +68,7 @@ class EotFrostedSurface extends StatelessWidget {
   }
 }
 
-/// The five-destination iOS tab capsule inspired by the supplied glass UI.
+/// The five-destination iOS tab capsule using EOT's shared glass material.
 class EotGlassBottomNavigation extends StatelessWidget {
   const EotGlassBottomNavigation({
     super.key,

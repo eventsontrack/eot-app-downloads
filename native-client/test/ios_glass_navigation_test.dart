@@ -29,8 +29,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(selected, 2);
   });
-}
-
 
   testWidgets('macOS glass navigation rail exposes five destinations and selection', (tester) async {
     var selected = -1;
@@ -67,3 +65,4 @@ void main() {
     await tester.pumpAndSettle();
     expect(selected, 2);
   });
+}
