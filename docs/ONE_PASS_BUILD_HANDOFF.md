@@ -22,14 +22,14 @@ This document is designed to keep the limited Floot native-build allowance prote
 
 ## GitHub Flutter package workflow
 
-- The separate `.github/workflows/package-native-clients.yml` workflow is `workflow_dispatch` only. It is manual and does not run on push or pull request.
+- The separate `.github/workflows/package-native-clients.yml` workflow supports `workflow_dispatch` and a narrowly scoped push request. Only a change to `.github/eot-native-package-trigger.txt` on `main` starts the push run; normal app/source pushes and pull requests do not.
 - It first runs Flutter analysis/tests and then builds only the selected Android/iOS/macOS/Windows targets on standard GitHub-hosted runners. It uploads artifacts with SHA-256 files for 7 days.
 - It is not a Floot build and does not use Floot's two reserved native-build units.
 - Android debug produces a test APK; Android release requires the owner's long-lived keystore via Actions secrets and produces signed APK/AAB outputs.
 - iOS artifacts are unsigned device app bundles. The free Apple Personal Team can be used for limited owner-device Xcode testing; TestFlight/App Store distribution requires paid Apple Developer Program membership.
 - macOS artifacts are unsigned/unnotarized .app ZIP and DMG files until Developer ID signing/notarization is available.
 - Windows artifacts include a complete x64 app-folder ZIP and a per-user Inno Setup installer EXE (both unsigned). Microsoft Store submission additionally requires a verified Partner Center app identity and an MSIX/MSIXBundle package.
-- Follow [FLUTTER_RELEASE_AND_ACCOUNT_SETUP.md](FLUTTER_RELEASE_AND_ACCOUNT_SETUP.md) for the account and signing steps. Do not trigger the package workflow until the owner explicitly asks for actual package generation.
+- Follow [FLUTTER_RELEASE_AND_ACCOUNT_SETUP.md](FLUTTER_RELEASE_AND_ACCOUNT_SETUP.md) for account and signing steps. The owner has authorized the initial all-platform debug packaging run only; further runs and release-mode signing require a new explicit request.
 
 ## Build-window sequence (only after explicit owner approval)
 
