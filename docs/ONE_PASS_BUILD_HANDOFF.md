@@ -28,7 +28,7 @@ This document is designed to keep the limited Floot native-build allowance prote
 - Android debug produces a test APK; Android release requires the owner's long-lived keystore via Actions secrets and produces signed APK/AAB outputs.
 - iOS artifacts are unsigned device app bundles. The free Apple Personal Team can be used for limited owner-device Xcode testing; TestFlight/App Store distribution requires paid Apple Developer Program membership.
 - macOS artifacts are unsigned/unnotarized .app ZIP and DMG files until Developer ID signing/notarization is available.
-- Windows artifacts are complete unsigned x64 app-folder ZIPs, not MSI/MSIX installers. Microsoft Store submission additionally requires a verified Partner Center app identity and an MSIX/MSIXBundle package.
+- Windows artifacts include a complete x64 app-folder ZIP and a per-user Inno Setup installer EXE (both unsigned). Microsoft Store submission additionally requires a verified Partner Center app identity and an MSIX/MSIXBundle package.
 - Follow [FLUTTER_RELEASE_AND_ACCOUNT_SETUP.md](FLUTTER_RELEASE_AND_ACCOUNT_SETUP.md) for the account and signing steps. Do not trigger the package workflow until the owner explicitly asks for actual package generation.
 
 ## Build-window sequence (only after explicit owner approval)
