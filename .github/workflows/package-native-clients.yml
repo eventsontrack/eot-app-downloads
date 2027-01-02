@@ -18,7 +18,7 @@ on:
         description: Flutter source branch or tag to package
         required: true
         type: string
-        default: native-client-preparation
+        default: native-auth-bridge
       platform:
         description: Platform to package
         required: true
@@ -38,6 +38,18 @@ on:
         options:
           - debug
           - release
+      msix_identity_name:
+        description: Optional exact Partner Center Product Identity Name for Microsoft Store MSIX
+        required: false
+        type: string
+      msix_publisher:
+        description: Optional exact Partner Center Product Identity Publisher (CN=...)
+        required: false
+        type: string
+      msix_publisher_display_name:
+        description: Optional exact Partner Center Product Identity Publisher display name
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -497,6 +509,59 @@ jobs:
           if ($hashLines.Count -eq 0) { throw "No Windows package files were created" }
           $hashLines | Set-Content -Encoding ascii (Join-Path $out 'SHA256SUMS.txt')
           Get-ChildItem $out | Format-Table Name,Length
+
+      - name: Build Microsoft Store MSIX (only when Partner Center identity is supplied)
+        if: github.event_name == 'workflow_dispatch' && (inputs.msix_identity_name != '' || inputs.msix_publisher != '' || inputs.msix_publisher_display_name != '')
+        shell: pwsh
+        env:
+          EOT_MSIX_IDENTITY: ${{ inputs.msix_identity_name }}
+          EOT_MSIX_PUBLISHER: ${{ inputs.msix_publisher }}
+          EOT_MSIX_PUBLISHER_DISPLAY: ${{ inputs.msix_publisher_display_name }}
+        run: |
+          $required = @('EOT_MSIX_IDENTITY', 'EOT_MSIX_PUBLISHER', 'EOT_MSIX_PUBLISHER_DISPLAY')
+          foreach ($name in $required) {
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
+              throw "Missing Partner Center value: $name. Supply all three exact Product Identity fields, or leave all three blank to skip MSIX."
+            }
+          }
+
+          $out = Join-Path $env:RUNNER_TEMP 'eot-packages'
+          $msixVersion = "0.1.0.${{ github.run_number }}"
+          $args = @(
+            'run', 'msix:create',
+            '--store',
+            '--identity-name', $env:EOT_MSIX_IDENTITY,
+            '--publisher', $env:EOT_MSIX_PUBLISHER,
+            '--publisher-display-name', $env:EOT_MSIX_PUBLISHER_DISPLAY,
+            '--version', $msixVersion,
+            '--output-path', $out,
+            '--output-name', "EOT-Windows-x64-$msixVersion-Store",
+            '--architecture', 'x64',
+            '--build-windows', 'false',
+            '--sign-msix', 'false',
+            '--install-certificate', 'false'
+          )
+          if ('${{ inputs.build_mode || 'debug' }}' -eq 'debug') {
+            $args += '--debug'
+          } else {
+            $args += '--release'
+          }
+
+          & dart @args
+          if ($LASTEXITCODE -ne 0) {
+            throw "MSIX packaging failed with exit code $LASTEXITCODE"
+          }
+
+          $msix = Get-ChildItem $out -Filter '*.msix' -File | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if ($null -eq $msix) { throw "MSIX tool completed but did not create a .msix file." }
+          $msix | Format-List FullName,Length
+
+          $hashLines = @()
+          Get-ChildItem $out -File | Where-Object { $_.Name -notin @('build-info.txt', 'SHA256SUMS.txt') } | ForEach-Object {
+            $hash = (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLowerInvariant()
+            $hashLines += "$hash  $($_.Name)"
+          }
+          $hashLines | Set-Content -Encoding ascii (Join-Path $out 'SHA256SUMS.txt')
 
       - name: Upload Windows x64 package
         uses: actions/upload-artifact@v4
