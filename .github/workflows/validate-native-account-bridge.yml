@@ -1,0 +1,64 @@
+name: Validate EOT native account bridge
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/eot-native-auth-trigger.txt
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eot-native-account-bridge-validation
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Flutter tests and Cloudflare account API smoke check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the native account bridge source
+        uses: actions/checkout@v4
+        with:
+          ref: native-auth-bridge
+
+      - name: Check Cloudflare Worker JavaScript syntax
+        run: node --check cloudflare/eot-native-account-api/worker.js
+
+      - name: Set up Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve Flutter dependencies
+        working-directory: native-client
+        run: flutter pub get
+
+      - name: Analyze Flutter source
+        working-directory: native-client
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run native app and account API tests
+        working-directory: native-client
+        run: flutter test
+
+      - name: Verify the deployed account API health endpoint
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          const base = "https://eot-native-account-api.eventsontrack-team.workers.dev";
+          const health = await fetch(base + "/health");
+          if (!health.ok) throw new Error("Health check returned " + health.status);
+          const healthBody = await health.json();
+          if (healthBody.ok !== true || healthBody.service !== "EOT native account API") {
+            throw new Error("Unexpected health response: " + JSON.stringify(healthBody));
+          }
+          const protectedRoute = await fetch(base + "/api/account/me");
+          if (protectedRoute.status !== 401) {
+            throw new Error("Unauthenticated account endpoint should return 401, got " + protectedRoute.status);
+          }
+          console.log("Account API is reachable and the member endpoint rejects unauthenticated requests.");
+          NODE
