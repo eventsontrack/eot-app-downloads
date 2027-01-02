@@ -151,21 +151,25 @@ jobs:
           EOF
           test -s android/upload-keystore.jks
 
-      - name: Build installable debug APK with Gradle CLI
+      - name: Build universal and ABI-specific debug APKs with Gradle CLI
         if: (inputs.build_mode || 'debug') == 'debug'
         shell: bash
         run: |
           set -euo pipefail
           (cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon --stacktrace)
-          SOURCE_APK="../build/app/outputs/flutter-apk/app-debug.apk"
-          if [[ ! -s "$SOURCE_APK" ]]; then
-            echo "Gradle completed but the expected debug APK is missing. Actual APK outputs:" >&2
+          APK_DIR="../build/app/outputs/flutter-apk"
+          mkdir -p "$APK_DIR"
+          shopt -s nullglob
+          APK_FILES=("$APK_DIR"/*.apk)
+          if [[ ${#APK_FILES[@]} -eq 0 ]]; then
+            echo "Gradle completed but no debug APK was produced. Actual APK outputs:" >&2
             find ../build -type f -name '*.apk' -print 2>/dev/null || true
             exit 1
           fi
-          mkdir -p build/app/outputs/flutter-apk
-          cp "$SOURCE_APK" build/app/outputs/flutter-apk/app-debug.apk
-          test -s build/app/outputs/flutter-apk/app-debug.apk
+          printf 'Produced APKs:\n'
+          for apk in "${APK_FILES[@]}"; do
+            ls -lh "$apk"
+          done
 
       - name: Build signed release APK and Play-ready AAB with Gradle CLI
         if: (inputs.build_mode || 'debug') == 'release'
@@ -190,7 +194,25 @@ jobs:
           OUT="$RUNNER_TEMP/eot-packages"
           mkdir -p "$OUT"
           if [[ "${{ (inputs.build_mode || 'debug') }}" == "debug" ]]; then
-            cp build/app/outputs/flutter-apk/app-debug.apk "$OUT/EOT-Android-$VERSION-debug.apk"
+            APK_DIR="build/app/outputs/flutter-apk"
+            shopt -s nullglob
+            APK_FILES=("$APK_DIR"/*.apk)
+            if [[ ${#APK_FILES[@]} -eq 0 ]]; then
+              echo "No APK outputs were found for packaging." >&2
+              exit 1
+            fi
+            for apk in "${APK_FILES[@]}"; do
+              base="$(basename "$apk" .apk)"
+              case "$base" in
+                app-universal-debug) suffix="universal" ;;
+                app-arm64-v8a-debug) suffix="arm64-v8a" ;;
+                app-armeabi-v7a-debug) suffix="armeabi-v7a" ;;
+                app-x86_64-debug) suffix="x86_64" ;;
+                app-debug) suffix="universal" ;;
+                *) suffix="$base" ;;
+              esac
+              cp "$apk" "$OUT/EOT-Android-$VERSION-$suffix-debug.apk"
+            done
           else
             cp build/app/outputs/flutter-apk/app-release.apk "$OUT/EOT-Android-$VERSION-release.apk"
             cp build/app/outputs/bundle/release/app-release.aab "$OUT/EOT-Android-$VERSION-release.aab"
