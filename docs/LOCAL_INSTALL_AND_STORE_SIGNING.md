@@ -53,17 +53,22 @@ The free Personal Team is a local development/testing route, not a public Mac di
 
 ## Windows — direct installation and Microsoft Store
 
-**Use the current installer now:**
-1. Download `EOT-Windows-x64-0.1.0-setup.exe`.
-2. Run it and complete the installer. It installs for the current Windows user.
-3. Windows SmartScreen may warn because this debug installer is not signed with a public code-signing certificate. Confirm the file came from the EOT build artifact before choosing **More info → Run anyway**.
-4. Alternatively, extract the app ZIP and run `EventsOnTrack.exe` from the extracted folder; keep the adjacent DLLs and `data` folder together.
+**Install directly on Windows now:**
+1. Download the current EOT Windows x64 setup installer, or the portable app ZIP.
+2. Run the installer to install for the current Windows user. For the ZIP route, extract the complete folder and run `EventsOnTrack.exe`; keep all adjacent DLLs and the `data` folder together.
+3. The current debug installer is unsigned, so Windows SmartScreen may warn. Only proceed when the installer came from the verified EOT GitHub Actions artifact. Do not disable SmartScreen globally.
 
-**Microsoft Store route:**
-- Microsoft now offers free individual Store developer registration in nearly 200 markets. New accounts must complete ID/selfie verification; existing Partner Center developer accounts can sign in directly.
-- For a new app, start at https://storedeveloper.microsoft.com, open Partner Center, reserve the EOT app name, and note the exact **Package/Identity Name** and **Publisher** values shown for that reservation.
-- For the easiest public Store route, use an MSIX package: Microsoft re-signs and hosts Store MSIX submissions and provides Store-managed updates. The package manifest must match the exact Partner Center identity, so do not guess the Publisher value.
-- Microsoft also accepts EXE/MSI installer submissions, but the installer must be hosted at a versioned HTTPS URL, digitally signed by a certificate chaining to Microsoft's Trusted Root Program, and support a silent, offline installation. The current unsigned debug EXE is not yet Store-submission ready.
+**Best no-certificate public route: Microsoft Store MSIX**
+- Individual Microsoft Store developer registration is currently free through the new onboarding route. Existing Partner Center accounts can sign in directly; new individual accounts may need government-ID and selfie verification. Start at https://storedeveloper.microsoft.com. `【turn294122search2】【turn294122search4】`
+- In Partner Center open **Apps and games**, reserve the EOT app name, then open the app's **Product identity** page. Copy these exact public values:
+  1. **Package/Identity/Name**
+  2. **Package/Identity/Publisher** (normally a `CN=...` value)
+  3. **Package/Properties/PublisherDisplayName**
+- The repository now has an optional MSIX build step. Open GitHub Actions → **Package EOT Flutter apps** → **Run workflow**, choose source ref `native-auth-bridge`, platform `windows`, and build mode `debug` for an initial test. Paste all three Product Identity values into the MSIX inputs. They are package metadata, not passwords or account secrets.
+- The workflow will create an unsigned-for-Store `.msix` package. Microsoft Store signs the package when you submit it, so no paid code-signing certificate is needed for this Store route. The package identity and publisher must exactly match Partner Center. `【turn294122search10】【turn676917search0】`
+- In Partner Center create a submission for EOT and upload that `.msix` file under **Packages**, complete the store listing and age/category/privacy declarations, then submit for certification. Microsoft manages Store hosting and signing. `【turn676917search5】【turn676917search8】`
+
+The current direct EXE installer is not the recommended Microsoft Store upload. Microsoft's alternative EXE/MSI route requires a trusted code-signing certificate and a hosted, offline, silent installer. MSIX is the easier route here. `【turn294122search10】【turn294122search11】`
 
 ## What is still not a production release
 
