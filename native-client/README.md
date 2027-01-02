@@ -64,7 +64,7 @@ The android/, ios/, macos/ and windows/ folders contain separate platform projec
 
 Application ID / bundle identifier: in.eventsontrack.app
 
-The supplied official EOT app mark is stored at `assets/branding/eot-app-icon-256.webp`. The tooling script `tooling/generate_platform_icons.py` derives Android density and adaptive icons, iOS and macOS asset-catalog icons, iOS launch images and the Windows ICO from that exact source. GitHub Actions regenerates and commits those image assets during source checks. The in-app header and platform launch assets use the same EOT mark. Do not substitute generic Flutter placeholder artwork.
+The exact EOT emblem supplied by the project owner is stored as the 512×512 canonical source at `assets/branding/eot-official-app-icon.webp`. The tooling script `tooling/generate_platform_icons.py` derives Android legacy density and correctly layered adaptive/round icons, iOS and macOS asset-catalog icons, iOS launch images, the Windows ICO, and all in-app header/compatibility image assets from that single source. GitHub Actions regenerates and validates the complete icon set on source changes. No text, redraw, recolouring or alternate logo is introduced. Do not substitute generic Flutter placeholder artwork.
 
 Android release signing is intentionally not configured with a committed key. A private upload keystore and local key.properties must be supplied only at release time; never use the debug signing configuration for a public release.
 

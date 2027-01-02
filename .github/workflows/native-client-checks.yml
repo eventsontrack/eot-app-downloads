@@ -72,7 +72,7 @@ jobs:
           test -f native-client/ios/Runner.xcodeproj/project.pbxproj
           test -f native-client/macos/Runner.xcodeproj/project.pbxproj
           test -f native-client/windows/CMakeLists.txt
-          test -f native-client/assets/branding/eot-app-icon-256.webp
+          test -f native-client/assets/branding/eot-official-app-icon.webp
           test -f native-client/tooling/generate_platform_icons.py
 
       - name: Validate Apple metadata and Windows product settings
@@ -261,6 +261,12 @@ jobs:
           from pathlib import Path
           from PIL import Image
 
+          source_path = Path("assets/branding/eot-official-app-icon.webp")
+          with Image.open(source_path) as source:
+              assert source.format == "WEBP", f"Official source must be WebP, got {source.format}"
+              assert source.size == (512, 512), f"Official source must be 512x512, got {source.size}"
+              assert source.convert("RGB").getpixel((0, 0)) == (0, 0, 0), "Official EOT icon must retain its black background"
+
           def validate_catalog(catalog: Path) -> int:
               manifest = json.loads((catalog / "Contents.json").read_text(encoding="utf-8"))
               count = 0
@@ -306,8 +312,19 @@ jobs:
           with Image.open(adaptive_path) as adaptive_icon:
               assert adaptive_icon.format == "PNG" and adaptive_icon.size == (432, 432)
               assert adaptive_icon.mode == "RGBA"
+              assert adaptive_icon.getpixel((0, 0))[3] == 0
+              assert adaptive_icon.getpixel((71, 71))[3] == 0
 
-          print(f"Validated {ios_count} iOS icons, {mac_count} macOS icons, {android_count} Android legacy icons, adaptive Android foreground, 3 iOS launch images and multi-resolution Windows ICO.")
+          with Image.open("android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png") as round_icon:
+              assert round_icon.mode == "RGBA" and round_icon.size == (192, 192)
+              assert round_icon.getpixel((0, 0))[3] == 0, "Android round icon must have transparent corners"
+
+          with Image.open("assets/branding/eot-app-icon.png") as header_icon:
+              assert header_icon.format == "PNG" and header_icon.size == (256, 256)
+          with Image.open("assets/branding/eot-app-icon-256.png") as compatibility_icon:
+              assert compatibility_icon.format == "PNG" and compatibility_icon.size == (256, 256)
+
+          print(f"Validated official 512px source, {ios_count} iOS icons, {mac_count} macOS icons, {android_count} Android legacy icons, masked round icon, transparent adaptive foreground, 3 iOS launch images, app header assets and multi-resolution Windows ICO.")
           PY
 
       - name: Commit generated icon assets

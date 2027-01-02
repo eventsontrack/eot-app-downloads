@@ -34,4 +34,12 @@ This guide describes the publication requirements. It does not mean that install
 
 ## EOT app icon requirement
 
-The native app icon must use the exact original square black-background silver-and-purple EOT emblem artwork supplied by the project owner. Do not redraw, regenerate, stylize, add text, substitute the logo, or use the horizontal wordmark as a replacement. Verify the icon is embedded in each actual native package before marking that platform ready.
+The canonical artwork is `native-client/assets/branding/eot-official-app-icon.webp` (512×512), sourced from the exact image supplied by the project owner. All platform icon outputs must be regenerated from this one source:
+
+- Android: legacy density icons, a transparent-corner round icon, and an adaptive foreground that uses the black icon-background layer for the artwork's negative space.
+- iOS: the App Store/iPhone/iPad asset catalog and iOS launch image set.
+- macOS: the macOS asset catalog.
+- Windows: the multi-resolution `app_icon.ico` referenced by the Windows runner resources.
+- Flutter header and compatibility image assets: generated from the same canonical artwork.
+
+Do not redraw, stylize, recolour, add text, substitute a monogram, or use the horizontal wordmark as a replacement. Source CI validates the canonical source and generated dimensions/alpha behaviour. Before marking a platform ready, verify the exact emblem is embedded in its actual native package; source-level asset checks are not a substitute for that final package inspection.

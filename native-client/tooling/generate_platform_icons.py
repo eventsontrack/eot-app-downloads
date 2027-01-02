@@ -44,7 +44,9 @@ def render_asset_catalog(source: Image.Image, catalog: Path) -> int:
 
 
 def render_android_icons(source: Image.Image, root: Path) -> int:
-    """Create legacy density icons and the Android 8+ adaptive foreground."""
+    """Create density icons and correctly layered Android adaptive icons."""
+    from PIL import ImageDraw
+
     density_sizes = {
         "mdpi": 48,
         "hdpi": 72,
@@ -56,13 +58,29 @@ def render_android_icons(source: Image.Image, root: Path) -> int:
     for density, size in density_sizes.items():
         folder = root / "android/app/src/main/res" / f"mipmap-{density}"
         render(source, (size, size), folder / "ic_launcher.png")
-        render(source, (size, size), folder / "ic_launcher_round.png")
+
+        # The legacy round icon must have transparent corners, not a square
+        # image merely renamed as a round resource.
+        round_icon = source.resize((size, size), RESAMPLING).convert("RGBA")
+        mask = Image.new("L", (size, size), 0)
+        ImageDraw.Draw(mask).ellipse((0, 0, size - 1, size - 1), fill=255)
+        round_icon.putalpha(mask)
+        round_path = folder / "ic_launcher_round.png"
+        round_path.parent.mkdir(parents=True, exist_ok=True)
+        round_icon.save(round_path, format="PNG", optimize=True)
         count += 2
 
     # Android adaptive icons use a 108dp canvas with a 72dp central safe area.
-    # Keep the supplied EOT mark intact and centred inside that safe area.
+    # The artwork's pure-black pixels become transparent so the native black
+    # background layer fills the negative space without an inset square.
     foreground = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
     mark = source.resize((288, 288), RESAMPLING).convert("RGBA")
+    pixels = mark.load()
+    for y in range(mark.height):
+        for x in range(mark.width):
+            red, green, blue, alpha = pixels[x, y]
+            if red <= 1 and green <= 1 and blue <= 1:
+                pixels[x, y] = (0, 0, 0, 0)
     foreground.alpha_composite(mark, (72, 72))
     destination = root / "android/app/src/main/res/drawable-nodpi/eot_app_icon_foreground.png"
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -71,7 +89,7 @@ def render_android_icons(source: Image.Image, root: Path) -> int:
 
 
 def generate(root: Path) -> None:
-    source_path = root / "assets/branding/eot-app-icon-256.webp"
+    source_path = root / "assets/branding/eot-official-app-icon.webp"
     if not source_path.is_file():
         raise FileNotFoundError(f"Official EOT icon source not found: {source_path}")
 
@@ -101,8 +119,15 @@ def generate(root: Path) -> None:
 
     android_count = render_android_icons(source, root)
 
-    # Keep the in-app header asset tied to the same official artwork.
+    # Keep all in-app and compatibility branding assets tied to this source.
     render(source, (256, 256), root / "assets/branding/eot-app-icon.png")
+    render(source, (256, 256), root / "assets/branding/eot-app-icon-256.png")
+    source.resize((256, 256), RESAMPLING).save(
+        root / "assets/branding/eot-app-icon-256.webp",
+        format="WEBP",
+        quality=90,
+        method=6,
+    )
 
     print(
         f"Generated EOT icon assets: {ios_count} iOS sizes, "
