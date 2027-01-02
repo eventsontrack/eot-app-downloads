@@ -36,13 +36,38 @@ def render_asset_catalog(source: Image.Image, catalog: Path) -> int:
             continue
         size = image.get("size")
         scale = image.get("scale", "1x")
-        if size:
-            dimensions = pixel_size(size, scale)
-        else:
+        if not size:
             raise ValueError(f"Missing logical size in {metadata_path}: {image}")
-        render(source, dimensions, catalog / filename)
+        render(source, pixel_size(size, scale), catalog / filename)
         count += 1
     return count
+
+
+def render_android_icons(source: Image.Image, root: Path) -> int:
+    """Create legacy density icons and the Android 8+ adaptive foreground."""
+    density_sizes = {
+        "mdpi": 48,
+        "hdpi": 72,
+        "xhdpi": 96,
+        "xxhdpi": 144,
+        "xxxhdpi": 192,
+    }
+    count = 0
+    for density, size in density_sizes.items():
+        folder = root / "android/app/src/main/res" / f"mipmap-{density}"
+        render(source, (size, size), folder / "ic_launcher.png")
+        render(source, (size, size), folder / "ic_launcher_round.png")
+        count += 2
+
+    # Android adaptive icons use a 108dp canvas with a 72dp central safe area.
+    # Keep the supplied EOT mark intact and centred inside that safe area.
+    foreground = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
+    mark = source.resize((288, 288), RESAMPLING).convert("RGBA")
+    foreground.alpha_composite(mark, (72, 72))
+    destination = root / "android/app/src/main/res/drawable-nodpi/eot_app_icon_foreground.png"
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    foreground.save(destination, format="PNG", optimize=True)
+    return count + 1
 
 
 def generate(root: Path) -> None:
@@ -74,9 +99,15 @@ def generate(root: Path) -> None:
         sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
     )
 
+    android_count = render_android_icons(source, root)
+
+    # Keep the in-app header asset tied to the same official artwork.
+    render(source, (256, 256), root / "assets/branding/eot-app-icon.png")
+
     print(
         f"Generated EOT icon assets: {ios_count} iOS sizes, "
-        f"{mac_count} macOS sizes, 3 launch images, and Windows ICO."
+        f"{mac_count} macOS sizes, {android_count} Android launcher assets, "
+        "3 iOS launch images, Windows ICO and Flutter header asset."
     )
 
 
