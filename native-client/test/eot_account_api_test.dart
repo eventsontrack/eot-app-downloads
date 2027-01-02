@@ -177,20 +177,27 @@ void main() {
     api.dispose();
   });
 
-  test('saves native profile and achievement settings to the website profile API', () async {
+  test('saves native profile and achievement settings to the website profile API and stores its renewed session', () async {
     final seen = <String>[];
+    var token = 'verified-session-token';
     final client = _AccountHttpClient((request) async {
       final typed = request as http.Request;
       expect(typed.url.host, 'events-on-track.floot.app');
       expect(typed.url.path, '/_api/user/member_profile');
-      expect(typed.headers['Cookie'], 'floot_built_app_session=verified-session-token');
+      expect(
+        typed.headers['Cookie'],
+        'floot_built_app_session=$token',
+      );
       seen.add(typed.method);
 
       if (typed.method == 'GET') {
         return http.Response(
           jsonEncode({'profile': _defaultMemberProfile()}),
           200,
-          headers: {'content-type': 'application/json'},
+          headers: {
+            'content-type': 'application/json',
+            'set-cookie': 'floot_built_app_session=rotated-profile-session; HttpOnly; Secure; Path=/',
+          },
         );
       }
 
@@ -203,8 +210,8 @@ void main() {
       );
     });
     final api = EotAccountApi(
-      readSessionToken: () async => 'verified-session-token',
-      onSessionRotated: (_) async {},
+      readSessionToken: () async => token,
+      onSessionRotated: (value) async => token = value,
       client: client,
     );
 
@@ -221,6 +228,7 @@ void main() {
     expect(profile['favoriteGenres'], ['Indie', 'Electronic']);
     expect(settings['bio'], 'Live music fan');
     expect(settings['themeKey'], 'neon_purple');
+    expect(token, 'rotated-profile-session');
     expect(seen, ['GET', 'POST', 'POST']);
     api.dispose();
   });
