@@ -43,7 +43,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: eot-flutter-package-${{ github.ref }}-${{ (inputs.platform || 'all') }}-${{ (inputs.build_mode || 'debug') }}
+  group: eot-flutter-package-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
