@@ -176,7 +176,7 @@ jobs:
           assert installer_path.is_file(), "Windows Inno Setup installer definition is missing"
           installer = installer_path.read_text(encoding="utf-8")
           import re
-          app_id_match = re.search(r"^AppId=(\\{\\{[0-9A-Fa-f-]{36}\\})$", installer, re.MULTILINE)
+          app_id_match = re.search(r"^AppId=(\{\{[0-9A-Fa-f-]{36}\})$", installer, re.MULTILINE)
           assert app_id_match, "Windows installer must use one stable escaped GUID"
           assert '[Files]' in installer and 'Source: "{#SourceDir}\\*"' in installer
           assert '[Icons]' in installer and '[Run]' in installer
