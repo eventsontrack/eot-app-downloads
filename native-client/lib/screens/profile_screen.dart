@@ -472,14 +472,25 @@ class _AccountSettingsPanelState extends State<_AccountSettingsPanel> {
   @override
   void didUpdateWidget(covariant _AccountSettingsPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!identical(widget.profile, oldWidget.profile) ||
-        !identical(widget.achievementSettings, oldWidget.achievementSettings)) {
-      _loadValues();
-      setState(() {});
+    var changed = false;
+    if (!identical(widget.profile, oldWidget.profile) && !_profileDirty) {
+      _loadProfile();
+      changed = true;
     }
+    if (!identical(widget.achievementSettings, oldWidget.achievementSettings) &&
+        !_achievementDirty) {
+      _loadAchievementSettings();
+      changed = true;
+    }
+    if (changed) setState(() {});
   }
 
   void _loadValues() {
+    _loadProfile();
+    _loadAchievementSettings();
+  }
+
+  void _loadProfile() {
     final p = widget.profile;
     _bio.text = (p['bio'] ?? '').toString();
     _city.text = (p['city'] ?? '').toString();
@@ -488,7 +499,10 @@ class _AccountSettingsPanelState extends State<_AccountSettingsPanel> {
     _showCity = p['showCity'] == true;
     _showFavorites = p['showFavorites'] == true;
     _showAchievements = p['showAchievements'] != false;
+    _profileDirty = false;
+  }
 
+  void _loadAchievementSettings() {
     final s = widget.achievementSettings;
     _theme = _supported(s['themeKey'], const ['midnight', 'neon_purple', 'silver', 'festival', 'gold'], 'midnight');
     _accent = _supported(s['accentKey'], const ['purple', 'silver', 'cyan', 'magenta', 'gold'], 'purple');
