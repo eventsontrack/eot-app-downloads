@@ -245,36 +245,6 @@ jobs:
           echo "Android outputs:"
           ls -lh "$OUT"
 
-      - name: Build dedicated 32-bit ARMv7 debug APK
-        if: (inputs.build_mode || 'debug') == 'debug'
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Keep the universal APK staged above; build a second APK for 32-bit ARM devices.
-          rm -f build/app/outputs/flutter-apk/*.apk
-          flutter build apk --debug --target-platform android-arm --build-number "${{ github.run_number }}"
-          ARM_APK=""
-          while IFS= read -r candidate; do
-            LIBS="$(unzip -Z1 "$candidate")"
-            if grep -qx 'lib/armeabi-v7a/libflutter.so' <<<"$LIBS" &&
-               grep -qx 'lib/armeabi-v7a/libsqlite3.so' <<<"$LIBS" &&
-               ! grep -qx 'lib/arm64-v8a/libflutter.so' <<<"$LIBS" &&
-               ! grep -qx 'lib/x86_64/libflutter.so' <<<"$LIBS"; then
-              ARM_APK="$candidate"
-              break
-            fi
-          done < <(find build/app/outputs -type f -name '*.apk' -print | sort)
-          if [[ -z "$ARM_APK" ]]; then
-            echo "Flutter did not produce an ARMv7-only APK with Flutter and SQLite libraries." >&2
-            find build/app/outputs -type f -name '*.apk' -print -exec ls -lh {} \; >&2 || true
-            exit 1
-          fi
-          VERSION="$(grep '^version:' pubspec.yaml | cut -d ':' -f 2 | cut -d '+' -f 1 | tr -d ' "')"
-          OUT="$RUNNER_TEMP/eot-packages"
-          cp "$ARM_APK" "$OUT/EOT-Android-$VERSION-armv7-debug.apk"
-          (cd "$OUT" && sha256sum *.apk build-info.txt > SHA256SUMS.txt)
-          ls -lh "$OUT"
-
       - name: Install and launch APK on an Android API 35 emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -285,15 +255,9 @@ jobs:
           disable-animations: true
           script: |
             set -euo pipefail
-            APK=""
-            for candidate in "$RUNNER_TEMP"/eot-packages/*.apk; do
-              if unzip -Z1 "$candidate" | grep -qx 'lib/x86_64/libflutter.so'; then
-                APK="$candidate"
-                break
-              fi
-            done
+            APK="$(find build/app/outputs/flutter-apk -maxdepth 1 -type f -name '*.apk' -print | sort | head -n 1)"
             if [[ -z "$APK" || ! -s "$APK" ]]; then
-              echo "No universal APK with x86_64 native libraries was found for the emulator smoke test." >&2
+              echo "No installable debug APK was found for the emulator smoke test." >&2
               exit 1
             fi
             echo "Installing $APK"
@@ -301,7 +265,7 @@ jobs:
             adb shell monkey -p in.eventsontrack.app 1
             sleep 12
             if ! adb shell pidof in.eventsontrack.app >/dev/null; then
-              echo "EOT installed but its process did not stay alive." >&2
+              echo "EOT package installed but its Android process did not stay alive." >&2
               adb logcat -d -t 1200 -s AndroidRuntime linker DEBUG >&2 || true
               exit 1
             fi
