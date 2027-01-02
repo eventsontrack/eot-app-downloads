@@ -33,7 +33,9 @@ The workflow is manual-only. A source push cannot create an APK, IPA, DMG, or Wi
 
 ## Platform outputs and account restrictions
 
-### Android command-line build on your own computer
+### Android
+
+#### Local command-line build on your own computer
 
 The Flutter Android project can also be built directly from a terminal. This uses the Android SDK and Gradle through Flutter; it does not use Floot.
 
@@ -92,7 +94,7 @@ Release outputs:
 
 Keep the keystore and its passwords private and backed up. Every future Android update must use the same signing identity. A debug APK is suitable for device testing only; it is not the signed production release.
 
-### Android
+#### Packaging behavior
 
 Debug mode:
 - Builds an installable debug-signed APK for device testing.
