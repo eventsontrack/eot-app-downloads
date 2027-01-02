@@ -34,6 +34,17 @@ android {
         versionName = flutter.versionName
     }
 
+    // Produce device-specific APKs as well as one universal APK. The smaller
+    // ABI packages avoid installer/runtime ABI ambiguity on some Android builds.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = true
+        }
+    }
+
     signingConfigs {
         if (releaseKeyPropertiesFile.exists()) {
             create("release") {

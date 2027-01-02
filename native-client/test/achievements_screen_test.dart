@@ -23,7 +23,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: AchievementsScreen(leaderboard: leaderboard),
+          body: AchievementsScreen(leaderboard: leaderboard, accountPoints: null, accountSignedIn: false),
         ),
       ),
     );
@@ -32,7 +32,7 @@ void main() {
     expect(find.text('Weekly leaderboard'), findsOneWidget);
     expect(find.text('EOT Member'), findsOneWidget);
     expect(find.text('120 pts'), findsOneWidget);
-    expect(find.text('Personal achievements are not connected yet'), findsOneWidget);
+    expect(find.text('Sign in to view your EOT progress'), findsOneWidget);
     expect(find.text('Profile themes'), findsOneWidget);
   });
 
@@ -40,7 +40,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: AchievementsScreen(leaderboard: null),
+          body: AchievementsScreen(leaderboard: null, accountPoints: null, accountSignedIn: false),
         ),
       ),
     );
