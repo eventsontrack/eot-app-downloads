@@ -182,7 +182,9 @@ jobs:
             cp "$apk" "$DEST_DIR/$(basename "$apk")"
           done
           printf 'Produced APKs:\\n'
-          find "$DEST_DIR" -maxdepth 1 -type f -name '*.apk' -exec ls -lh {} \\;
+          for apk in "$DEST_DIR"/*.apk; do
+            if [[ -s "$apk" ]]; then ls -lh "$apk"; fi
+          done
 
       - name: Build signed release APK and Play-ready AAB with Gradle CLI
         if: (inputs.build_mode || 'debug') == 'release'
