@@ -138,6 +138,9 @@ jobs:
               "WebView2",
               "WebView(",
               "WebView (",
+              "X-Admin-Key",
+              "PANEL_ACCESS",
+              "PANEL_ADMIN",
           )
           candidates = [Path("native-client/pubspec.yaml")]
           candidates.extend(Path("native-client/lib").rglob("*.dart"))
@@ -154,7 +157,7 @@ jobs:
                   matches.append(f"{path}: {', '.join(found)}")
           if matches:
               raise SystemExit("Embedded WebView code/dependency detected: " + "; ".join(matches))
-          print("No WebView dependencies or platform WebView classes detected.")
+          print("No WebView dependencies/platform classes or EOT admin credentials detected.")
           PY
 
       - name: Smoke-test the live EOT archive API
