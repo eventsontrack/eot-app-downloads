@@ -15,6 +15,7 @@ class EotAccountApiException implements Exception {
 class EotAccountSnapshot {
   const EotAccountSnapshot({
     required this.savedEventIds,
+    required this.savedEvents,
     required this.followedArtistIds,
     required this.profile,
     required this.achievementSettings,
@@ -22,6 +23,7 @@ class EotAccountSnapshot {
   });
 
   final Set<String> savedEventIds;
+  final List<Map<String, dynamic>> savedEvents;
   final Set<String> followedArtistIds;
   final Map<String, dynamic> profile;
   final Map<String, dynamic> achievementSettings;
@@ -38,6 +40,12 @@ class EotAccountSnapshot {
 
     return EotAccountSnapshot(
       savedEventIds: ids(json['savedEventIds']).toSet(),
+      savedEvents: json['savedEvents'] is List
+          ? (json['savedEvents'] as List)
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .toList(growable: false)
+          : const <Map<String, dynamic>>[],
       followedArtistIds: ids(json['followedArtistIds']).toSet(),
       profile: map(json['profile']),
       achievementSettings: map(json['achievementSettings']),
