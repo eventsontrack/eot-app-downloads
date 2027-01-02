@@ -3,6 +3,6 @@ Requested through the connected GitHub repository integration.
 Source ref: native-auth-bridge
 Platforms: all (Android, iOS, macOS and Windows)
 Build mode: debug
-Purpose: validate and rebuild all four native clients after fixing one-time guest-list migration, periodic account refresh and preserving unsaved profile drafts.
+Purpose: validate and rebuild all four native clients after correcting cookie-name interpolation in the profile session-renewal matcher.
 Floot native builds: prohibited; use GitHub-hosted standard runners only.
-Request sequence: 13
+Request sequence: 14
