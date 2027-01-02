@@ -331,10 +331,10 @@ class _TopBar extends StatelessWidget {
                   colors: [Color(0xFFCFB9F2), Color(0xFF6C587F)],
                 ),
               ),
-              child: const Text(
+              child: Text(
                 'E',
                 style: TextStyle(
-                  color: Color(0xFF17101E),
+                  color: const Color(0xFF17101E),
                   fontSize: compact ? 23 : 30,
                   fontWeight: FontWeight.w600,
                   fontFamily: 'serif',
