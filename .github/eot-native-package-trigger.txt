@@ -3,6 +3,6 @@ Requested through the connected GitHub repository integration.
 Source ref: native-auth-bridge
 Platforms: all (Android, iOS, macOS, Windows)
 Build mode: debug
-Purpose: validate the native EOT account sign-in, D1-backed Saved/followed sync, and updated four-platform debug packages.
+Purpose: validate native EOT account sign-in, D1-backed Saved/followed sync, and updated four-platform debug packages after test fixture corrections.
 Floot native builds: prohibited; use GitHub-hosted standard runners only.
-Request sequence: 6
+Request sequence: 7
