@@ -261,6 +261,18 @@ class EotAuthService {
     return EotAuthUser.fromJson(Map<String, dynamic>.from(userData));
   }
 
+  /// Current server-issued session JWT, used only as a short-lived bearer
+  /// equivalent when calling EOT's isolated native-account Worker.
+  Future<String?> sessionToken() => _storage.read(_sessionStorageKey);
+
+  /// Store a rotated server-issued session token returned by EOT's account API.
+  Future<void> storeRotatedSessionToken(String token) async {
+    if (token.isEmpty || token.length > 8192) {
+      throw const EotAuthException('EOT returned an invalid session token.');
+    }
+    await _storage.write(_sessionStorageKey, token);
+  }
+
   /// Validates the saved cookie against EOT's server and refreshes it.
   Future<EotAuthUser?> currentUser() async {
     final cookie = await _storage.read(_sessionStorageKey);
