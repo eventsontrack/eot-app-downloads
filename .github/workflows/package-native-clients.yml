@@ -60,6 +60,15 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Set up Gradle wrapper tooling
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.0'
+
+      - name: Generate Gradle wrapper for this ephemeral runner
+        working-directory: native-client/android
+        run: gradle wrapper --gradle-version 9.5.0
+
       - name: Resolve dependencies
         run: flutter pub get
 
