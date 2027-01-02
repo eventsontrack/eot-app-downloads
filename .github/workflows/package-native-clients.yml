@@ -1,0 +1,267 @@
+name: Package EOT Flutter apps (manual only)
+
+# IMPORTANT:
+# - This workflow is deliberately workflow_dispatch-only. It never builds on push/PR.
+# - It does not call Floot. It cannot consume Floot's monthly native-build allowance.
+# - "debug" builds are for testing; "release" outputs remain unsigned on Apple/Windows
+#   unless a future signing workflow is configured. Android release requires the owner's
+#   long-lived upload keystore stored as GitHub Actions secrets.
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform to package
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - android
+          - ios
+          - macos
+          - windows
+      build_mode:
+        description: debug for testing, release for production preparation
+        required: true
+        type: choice
+        default: debug
+        options:
+          - debug
+          - release
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eot-flutter-package-${{ github.ref }}-${{ inputs.platform }}-${{ inputs.build_mode }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    name: Android APK / AAB
+    if: inputs.platform == 'all' || inputs.platform == 'android'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: native-client
+    steps:
+      - name: Check out selected source branch
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Prepare Android release signing
+        if: inputs.build_mode == 'release'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD ANDROID_STORE_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "Missing GitHub Actions secret: $name" >&2
+              echo "Create a long-lived upload keystore and configure all four Android secrets before a release package run." >&2
+              exit 1
+            fi
+          done
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/upload-keystore.jks
+          cat > android/key.properties <<EOF
+          storePassword=$ANDROID_STORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=upload-keystore.jks
+          EOF
+          test -s android/upload-keystore.jks
+
+      - name: Build installable debug APK
+        if: inputs.build_mode == 'debug'
+        run: flutter build apk --debug --build-number "${{ github.run_number }}"
+
+      - name: Build signed release APK and Play-ready AAB
+        if: inputs.build_mode == 'release'
+        run: |
+          flutter build apk --release --build-number "${{ github.run_number }}"
+          flutter build appbundle --release --build-number "${{ github.run_number }}"
+
+      - name: Stage packages and SHA-256 manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml | tr -d '"' | tr -d "'")"
+          OUT="$RUNNER_TEMP/eot-packages"
+          mkdir -p "$OUT"
+          if [[ "${{ inputs.build_mode }}" == "debug" ]]; then
+            cp build/app/outputs/flutter-apk/app-debug.apk "$OUT/EOT-Android-$VERSION-debug.apk"
+          else
+            cp build/app/outputs/flutter-apk/app-release.apk "$OUT/EOT-Android-$VERSION-release.apk"
+            cp build/app/outputs/bundle/release/app-release.aab "$OUT/EOT-Android-$VERSION-release.aab"
+          fi
+          (cd "$OUT" && sha256sum * > SHA256SUMS.txt)
+          echo "Android outputs:"
+          ls -lh "$OUT"
+
+      - name: Upload Android packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: EOT-Android-${{ inputs.build_mode }}-${{ github.run_number }}
+          path: ${{ runner.temp }}/eot-packages/*
+          if-no-files-found: error
+          retention-days: 7
+
+  ios:
+    name: iOS device app (unsigned)
+    if: inputs.platform == 'all' || inputs.platform == 'ios'
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: native-client
+    steps:
+      - name: Check out selected source branch
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Build iOS device app without Apple distribution signing
+        run: |
+          flutter build ios --${{ inputs.build_mode }} --no-codesign --build-number "${{ github.run_number }}"
+
+      - name: Package unsigned iOS app bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml | tr -d '"' | tr -d "'")"
+          APP="build/ios/iphoneos/Runner.app"
+          test -d "$APP"
+          OUT="$RUNNER_TEMP/eot-packages"
+          mkdir -p "$OUT"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "$OUT/EOT-iOS-$VERSION-unsigned-app.zip"
+          (cd "$OUT" && shasum -a 256 * > SHA256SUMS.txt)
+          ls -lh "$OUT"
+
+      - name: Upload iOS app bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: EOT-iOS-unsigned-${{ inputs.build_mode }}-${{ github.run_number }}
+          path: ${{ runner.temp }}/eot-packages/*
+          if-no-files-found: error
+          retention-days: 7
+
+  macos:
+    name: macOS app and DMG (unsigned)
+    if: inputs.platform == 'all' || inputs.platform == 'macos'
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: native-client
+    steps:
+      - name: Check out selected source branch
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Build macOS application
+        run: flutter build macos --${{ inputs.build_mode }} --build-number "${{ github.run_number }}"
+
+      - name: Package macOS app and DMG
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml | tr -d '"' | tr -d "'")"
+          CONFIG="$(if [[ "${{ inputs.build_mode }}" == "debug" ]]; then echo Debug; else echo Release; fi)"
+          APP="$(find "build/macos/Build/Products/$CONFIG" -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$APP" && test -d "$APP"
+          OUT="$RUNNER_TEMP/eot-packages"
+          mkdir -p "$OUT"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "$OUT/EOT-macOS-$VERSION-unsigned-app.zip"
+          if [[ "${{ inputs.build_mode }}" == "release" ]]; then
+            hdiutil create -volname "Events On Track" -srcfolder "$APP" -ov -format UDZO "$OUT/EOT-macOS-$VERSION-unsigned.dmg"
+          fi
+          (cd "$OUT" && shasum -a 256 * > SHA256SUMS.txt)
+          ls -lh "$OUT"
+
+      - name: Upload macOS app packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: EOT-macOS-unsigned-${{ inputs.build_mode }}-${{ github.run_number }}
+          path: ${{ runner.temp }}/eot-packages/*
+          if-no-files-found: error
+          retention-days: 7
+
+  windows:
+    name: Windows x64 application bundle
+    if: inputs.platform == 'all' || inputs.platform == 'windows'
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: native-client
+    steps:
+      - name: Check out selected source branch
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Build Windows application
+        run: flutter build windows --${{ inputs.build_mode }} --build-number "${{ github.run_number }}"
+
+      - name: Package complete Windows x64 application folder
+        shell: pwsh
+        run: |
+          $versionLine = Select-String -Path pubspec.yaml -Pattern '^version:'
+          $version = ($versionLine.Line -split ':', 2)[1].Trim().Trim('"').Split('+')[0]
+          $config = if ('${{ inputs.build_mode }}' -eq 'debug') { 'Debug' } else { 'Release' }
+          $bundle = Join-Path $PWD "build/windows/x64/runner/$config"
+          if (-not (Test-Path (Join-Path $bundle 'EventsOnTrack.exe'))) {
+            throw "Expected EventsOnTrack.exe was not found in $bundle"
+          }
+          $out = Join-Path $env:RUNNER_TEMP 'eot-packages'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          $zip = Join-Path $out "EOT-Windows-x64-$version-${{ inputs.build_mode }}.zip"
+          Compress-Archive -Path (Join-Path $bundle '*') -DestinationPath $zip -CompressionLevel Optimal
+          $hash = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
+          "$hash  $(Split-Path $zip -Leaf)" | Set-Content -Encoding ascii (Join-Path $out 'SHA256SUMS.txt')
+          Get-ChildItem $out | Format-Table Name,Length
+
+      - name: Upload Windows x64 package
+        uses: actions/upload-artifact@v4
+        with:
+          name: EOT-Windows-x64-${{ inputs.build_mode }}-${{ github.run_number }}
+          path: ${{ runner.temp }}/eot-packages/*
+          if-no-files-found: error
+          retention-days: 7
