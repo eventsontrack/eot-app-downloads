@@ -4,7 +4,7 @@ This guide describes the publication requirements. It does not mean that install
 
 ## Current Flutter packaging workflow
 
-The separate .github/workflows/package-native-clients.yml workflow on the default branch is manual-only. It checks out the native-client-preparation source branch by default, runs Flutter analysis/tests, and packages the chosen target(s). It does not use Floot's native-build allowance and does not run on source pushes.
+The separate .github/workflows/package-native-clients.yml workflow on the default branch supports manual dispatch and a narrowly scoped push trigger. Only a change to .github/eot-native-package-trigger.txt on main requests a push build; ordinary app-source pushes do not. It checks out the native-client-preparation source branch by default, runs Flutter analysis/tests, and packages the selected target(s). It does not use Floot's native-build allowance.
 
 - Android debug: installable debug APK. Android release: signed APK and AAB after the long-lived owner keystore is supplied as Actions secrets.
 - iOS: zipped, unsigned device .app bundle; not an IPA, TestFlight or App Store upload.
@@ -12,7 +12,7 @@ The separate .github/workflows/package-native-clients.yml workflow on the defaul
 - Windows x64: complete application ZIP plus an Inno Setup per-user installer EXE. Neither is Authenticode-signed; no MSIX Store package is produced.
 - Artifacts and SHA-256 manifests are uploaded to the Actions run for 7 days. Nothing is automatically published to stores or to a GitHub Release.
 
-See docs/FLUTTER_RELEASE_AND_ACCOUNT_SETUP.md for the developer-account constraints and signing setup. Do not run the package workflow until the owner asks for actual package generation.
+See docs/FLUTTER_RELEASE_AND_ACCOUNT_SETUP.md for the developer-account constraints and signing setup. The owner has authorized the initial all-platform debug packaging run; do not start release-mode packaging or further repeat runs without a new authorization.
 
 ## Android
 
