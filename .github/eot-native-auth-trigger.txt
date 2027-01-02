@@ -1,0 +1,5 @@
+EOT native account bridge validation request
+Source ref: native-auth-bridge
+Checks: Worker JavaScript syntax, Flutter analyze, Flutter tests, deployed health endpoint, unauthenticated account API rejection.
+Floot native builds: prohibited; this workflow only validates source and API health.
+Request sequence: 1
