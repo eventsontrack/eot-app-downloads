@@ -1,6 +1,6 @@
 # EOT Native Client — Shared Data Sync Contract
 
-Status: implementation contract for the standalone iOS, macOS and Windows clients. This document does not claim that native installers have been built.
+Status: implementation contract for the standalone Android, iOS, macOS and Windows clients. This document does not claim that native installers have been built.
 
 ## Non-negotiable client architecture
 
@@ -8,7 +8,7 @@ Status: implementation contract for the standalone iOS, macOS and Windows client
 - Render the app with Flutter's native UI renderer. Do not load the EOT website in a WebView, WKWebView, WebView2, or browser wrapper.
 - The Cloudflare EOT Worker and its existing D1 database remain the single authoritative source of EOT data.
 - The installed app may maintain a local cache for speed/offline reading, but that cache is never a separate source of truth. Do not seed production records into the installer.
-- All three platforms use the same API contract, data models, event IDs and account identity. Do not create platform-specific event or artist databases.
+- All four platforms use the same API contract, data models, event IDs and account identity. Do not create platform-specific event or artist databases.
 
 ## Existing backend
 
