@@ -66,6 +66,15 @@ The installable test APK is created at:
 
 `native-client/build/app/outputs/flutter-apk/app-debug.apk`
 
+To install it over USB on a connected Android phone (enable Developer options and USB debugging first):
+
+~~~bash
+adb devices
+adb install -r build/app/outputs/flutter-apk/app-debug.apk
+~~~
+
+You can also copy the APK to the phone and open it there, allowing Android to install apps from that file source. The debug APK is for testing, not public release.
+
 For a **signed release**, first create one long-lived owner-controlled keystore and back it up securely. Do this once, not for every build:
 
 ~~~bash
