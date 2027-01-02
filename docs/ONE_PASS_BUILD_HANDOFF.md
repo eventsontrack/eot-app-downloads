@@ -11,7 +11,7 @@ This document is designed to keep the limited Floot native-build allowance prote
 - Implement and test the native-rendered controls, navigation, transitions, motion, accessibility and platform-specific interactions in [NATIVE_UX_AND_INTERACTION_SPEC.md](NATIVE_UX_AND_INTERACTION_SPEC.md). Do not use WebView, WKWebView, WebView2 or an embedded browser as the app's screen layer.
 - Finish and save all desired app code, admin, privacy/terms, profile, event-sharing, review, and reporting changes.
 - Run type checks, unit tests, static review, native widget tests and source-level QA without invoking a native build.
-- Confirm package ID, app version, platform identifiers, permissions, icons, splash settings, deep links, signing configuration and entitlements.
+- Confirm package ID, app version, platform identifiers, permissions, icons, splash settings, deep links, signing configuration and entitlements for all four platforms. Android must use the supplied EOT legacy and adaptive launcher icons, and its release signing key must remain private.
 - Confirm the exact original EOT square emblem is available and selected as the app icon. Never redraw or substitute it.
 - Freeze the final native source and record its version/commit, backend contract version, API compatibility and source digest.
 - Complete the download portal and GitHub release-preflight setup.
