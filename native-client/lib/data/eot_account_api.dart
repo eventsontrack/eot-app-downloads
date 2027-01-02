@@ -137,8 +137,24 @@ class EotAccountApi {
     return EotAccountSnapshot.fromJson(response);
   }
 
-  Future<void> updateProfile(Map<String, dynamic> values) async {
-    await _request('PUT', '/api/account/profile', body: values);
+  Future<Map<String, dynamic>> updateProfile(Map<String, dynamic> values) async {
+    final response = await _request('PUT', '/api/account/profile', body: values);
+    return response['profile'] is Map
+        ? Map<String, dynamic>.from(response['profile'])
+        : <String, dynamic>{};
+  }
+
+  Future<Map<String, dynamic>> updateAchievementSettings(
+    Map<String, dynamic> values,
+  ) async {
+    final response = await _request(
+      'PUT',
+      '/api/account/achievement-settings',
+      body: values,
+    );
+    return response['settings'] is Map
+        ? Map<String, dynamic>.from(response['settings'])
+        : <String, dynamic>{};
   }
 
   Future<void> setEventSaved(String eventId, bool saved) async {
