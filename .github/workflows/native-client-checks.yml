@@ -143,8 +143,8 @@ jobs:
               item.get(android_ns + "name"): item.text
               for item in launch_theme.findall("item")
           }
-          assert launch_items.get(android_ns + "windowSplashScreenAnimatedIcon") == "@drawable/eot_app_icon_foreground"
-          assert launch_items.get(android_ns + "windowSplashScreenBackground") == "@color/eot_icon_background"
+          assert launch_items.get("android:windowSplashScreenAnimatedIcon") == "@drawable/eot_app_icon_foreground"
+          assert launch_items.get("android:windowSplashScreenBackground") == "@color/eot_icon_background"
           legacy_splash = ET.parse("android/app/src/main/res/drawable/launch_background.xml").getroot()
           legacy_splash_drawables = [item.get(android_ns + "drawable") for item in legacy_splash.findall("item")]
           assert "@drawable/eot_app_icon_foreground" in legacy_splash_drawables
