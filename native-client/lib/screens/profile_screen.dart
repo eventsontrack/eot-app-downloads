@@ -194,7 +194,7 @@ class _ProfileHero extends StatelessWidget {
                     ],
                   ),
                 ),
-                const _StatusPill(label: user == null ? 'SIGN-IN AVAILABLE' : 'SECURE SESSION ACTIVE'),
+                _StatusPill(label: user == null ? 'SIGN-IN AVAILABLE' : 'SECURE SESSION ACTIVE'),
               ],
             ),
             const SizedBox(height: 18),
