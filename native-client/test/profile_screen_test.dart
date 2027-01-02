@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:eot_native/data/eot_account_api.dart';
-import 'package:eot_native/data/eot_auth.dart';
 import 'package:eot_native/screens/profile_screen.dart';
 
 Future<void> _noOp() async {}
