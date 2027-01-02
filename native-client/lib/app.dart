@@ -483,6 +483,8 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
         onSignOut: _signOut,
         accountSnapshot: _accountSnapshot,
         accountSyncing: _accountSyncing,
+        onSaveProfile: _accountApi.updateProfile,
+        onSaveAchievementSettings: _accountApi.updateAchievementSettings,
       ),
     ];
 
