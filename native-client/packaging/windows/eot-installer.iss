@@ -7,7 +7,7 @@
 #define OutputBaseFilename GetEnv("EOT_WINDOWS_SETUP_NAME")
 
 [Setup]
-AppId={{24D50C94-EA24-4C7A-A2E6-20C7A47A4C36}
+AppId={{24D50C94-EA24-4C7A-A2E6-20C7A47A4C36}}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher={#AppPublisher}
