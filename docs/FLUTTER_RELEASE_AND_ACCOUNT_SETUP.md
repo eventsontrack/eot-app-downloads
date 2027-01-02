@@ -19,12 +19,12 @@ Branch: native-client-preparation
 
 Manual workflow: .github/workflows/package-native-clients.yml
 
-The workflow first runs Flutter analysis and tests, then builds only the selected platform(s). It uploads each platform's result as a short-lived GitHub Actions artifact (7-day retention) and includes SHA-256 checksums. No GitHub Release is created or published automatically.
+The workflow file is on the repository default branch so GitHub exposes its manual Run workflow button. Its source_ref input defaults to native-client-preparation and each job explicitly checks out that Flutter source ref. It first runs Flutter analysis and tests, then builds only the selected platform(s). It uploads each platform's result as a short-lived GitHub Actions artifact (7-day retention), includes SHA-256 checksums and a build-info.txt provenance record. No GitHub Release is created or published automatically.
 
 To run it, only when the owner has asked to make packages:
 1. Open GitHub Actions in the repository.
 2. Select **Package EOT Flutter apps (manual only)**.
-3. Select branch native-client-preparation.
+3. Keep source_ref set to native-client-preparation unless a reviewed release tag is being packaged.
 4. Choose all or one platform.
 5. Choose debug for personal testing or release for release preparation.
 6. Download the resulting platform artifacts from that Actions run.
@@ -77,7 +77,7 @@ For personal-device testing, use a Mac with Xcode, open native-client/ios/Runner
 
 ### macOS
 
-The workflow produces an unsigned .app ZIP for both modes and an unsigned .dmg in release mode.
+The workflow produces an app ZIP for both modes and a DMG in release mode. Xcode uses ad-hoc signing in this project; neither artifact receives Developer ID distribution signing or notarization.
 
 - It can be compiled on the GitHub-hosted macOS runner; the owner does not need a Mac just to obtain an unsigned build artifact.
 - The free Apple account does not provide Developer ID distribution signing or notarization.
