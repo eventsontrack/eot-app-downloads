@@ -156,6 +156,15 @@ jobs:
             cp build/app/outputs/flutter-apk/app-release.apk "$OUT/EOT-Android-$VERSION-release.apk"
             cp build/app/outputs/bundle/release/app-release.aab "$OUT/EOT-Android-$VERSION-release.aab"
           fi
+          {
+            echo "product=Events On Track"
+            echo "platform=Android"
+            echo "source_ref=${{ inputs.source_ref }}"
+            echo "source_commit=$GITHUB_SHA"
+            echo "build_mode=${{ inputs.build_mode }}"
+            echo "build_number=${{ github.run_number }}"
+            echo "version=$VERSION"
+          } > "$OUT/build-info.txt"
           (cd "$OUT" && sha256sum * > SHA256SUMS.txt)
           echo "Android outputs:"
           ls -lh "$OUT"
@@ -205,6 +214,16 @@ jobs:
           OUT="$RUNNER_TEMP/eot-packages"
           mkdir -p "$OUT"
           ditto -c -k --sequesterRsrc --keepParent "$APP" "$OUT/EOT-iOS-$VERSION-unsigned-app.zip"
+          {
+            echo "product=Events On Track"
+            echo "platform=iOS"
+            echo "source_ref=${{ inputs.source_ref }}"
+            echo "source_commit=$GITHUB_SHA"
+            echo "build_mode=${{ inputs.build_mode }}"
+            echo "build_number=${{ github.run_number }}"
+            echo "version=$VERSION"
+            echo "signing=none; requires Xcode Personal Team or Apple Developer Program signing"
+          } > "$OUT/build-info.txt"
           (cd "$OUT" && shasum -a 256 * > SHA256SUMS.txt)
           ls -lh "$OUT"
 
@@ -217,7 +236,7 @@ jobs:
           retention-days: 7
 
   macos:
-    name: macOS app and DMG (unsigned)
+    name: macOS app and DMG (not Developer ID signed)
     if: inputs.platform == 'all' || inputs.platform == 'macos'
     runs-on: macos-latest
     needs: preflight
@@ -252,17 +271,27 @@ jobs:
           test -n "$APP" && test -d "$APP"
           OUT="$RUNNER_TEMP/eot-packages"
           mkdir -p "$OUT"
-          ditto -c -k --sequesterRsrc --keepParent "$APP" "$OUT/EOT-macOS-$VERSION-unsigned-app.zip"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "$OUT/EOT-macOS-$VERSION-no-DeveloperID-app.zip"
           if [[ "${{ inputs.build_mode }}" == "release" ]]; then
-            hdiutil create -volname "Events On Track" -srcfolder "$APP" -ov -format UDZO "$OUT/EOT-macOS-$VERSION-unsigned.dmg"
+            hdiutil create -volname "Events On Track" -srcfolder "$APP" -ov -format UDZO "$OUT/EOT-macOS-$VERSION-no-DeveloperID.dmg"
           fi
+          {
+            echo "product=Events On Track"
+            echo "platform=macOS"
+            echo "source_ref=${{ inputs.source_ref }}"
+            echo "source_commit=$GITHUB_SHA"
+            echo "build_mode=${{ inputs.build_mode }}"
+            echo "build_number=${{ github.run_number }}"
+            echo "version=$VERSION"
+            echo "distribution_signing=not Developer ID signed or notarized"
+          } > "$OUT/build-info.txt"
           (cd "$OUT" && shasum -a 256 * > SHA256SUMS.txt)
           ls -lh "$OUT"
 
       - name: Upload macOS app packages
         uses: actions/upload-artifact@v4
         with:
-          name: EOT-macOS-unsigned-${{ inputs.build_mode }}-${{ github.run_number }}
+          name: EOT-macOS-no-DeveloperID-${{ inputs.build_mode }}-${{ github.run_number }}
           path: ${{ runner.temp }}/eot-packages/*
           if-no-files-found: error
           retention-days: 7
@@ -307,6 +336,16 @@ jobs:
           New-Item -ItemType Directory -Force -Path $out | Out-Null
           $zip = Join-Path $out "EOT-Windows-x64-$version-${{ inputs.build_mode }}.zip"
           Compress-Archive -Path (Join-Path $bundle '*') -DestinationPath $zip -CompressionLevel Optimal
+          @(
+            "product=Events On Track"
+            "platform=Windows x64"
+            "source_ref=${{ inputs.source_ref }}"
+            "source_commit=$env:GITHUB_SHA"
+            "build_mode=${{ inputs.build_mode }}"
+            "build_number=$env:GITHUB_RUN_NUMBER"
+            "version=$version"
+            "signing=unsigned"
+          ) | Set-Content -Encoding utf8 (Join-Path $out 'build-info.txt')
           $hash = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
           "$hash  $(Split-Path $zip -Leaf)" | Set-Content -Encoding ascii (Join-Path $out 'SHA256SUMS.txt')
           Get-ChildItem $out | Format-Table Name,Length
