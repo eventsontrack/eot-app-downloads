@@ -140,6 +140,8 @@ class _GlassDestination extends StatelessWidget {
             borderRadius: BorderRadius.circular(28),
             splashColor: EotTheme.purple.withValues(alpha: .13),
             highlightColor: Colors.white.withValues(alpha: .04),
+            hoverColor: EotTheme.purple.withValues(alpha: .08),
+            focusColor: EotTheme.purple.withValues(alpha: .15),
             child: AnimatedContainer(
               duration: duration,
               curve: Curves.easeOutCubic,

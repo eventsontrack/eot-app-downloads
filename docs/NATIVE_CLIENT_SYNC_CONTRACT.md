@@ -112,7 +112,15 @@ For native push notifications, use FCM for Android and the corresponding APNs se
 
 The D1 schema contains `user_profiles`, `achievement_profile_settings`, `achievement_participants`, `achievement_points_ledger`, `achievement_weekly_periods` and `achievement_weekly_winners`.
 
-The Worker routes reviewed for this contract expose public profile/leaderboard reads and admin-protected profile/points writes. A secure user-self-service account/profile/points API and native-compatible sign-in/session exchange have **not yet been verified**.
+A read-only inspection of the live `eot-audience-app` Worker on **2 January 2027** confirmed the current route and binding boundary:
+
+- Public reads include `GET /api/public-profiles/{handle}` and `GET /api/achievements/weekly`.
+- Private profile and points administration uses `/api/admin/user-profiles` and `/api/admin/achievements/points`. The Worker checks the admin credential before allowing any `/api/admin/*` route.
+- The Worker currently binds the D1 database, `PANEL_ACCESS`, `PUSH_PUBLIC`, `PUSH_SIGNING_KEY` and the public realtime Durable Object. No OAuth/OIDC issuer, Google/Apple client configuration, user JWT signing key, refresh-token secret, or authenticated self-service route was found.
+- The `session_id` accepted by `/api/analytics/track` is an anonymous analytics/session identifier, not proof of a signed-in EOT account.
+- The push keys support the existing web-push path; they do not establish FCM/APNs registration for native devices.
+
+Therefore, a secure user-self-service account/profile/points API and native-compatible sign-in/session exchange do **not currently exist in the verified Worker surface**.
 
 Before implementing account-specific native sync:
 
