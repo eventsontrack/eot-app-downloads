@@ -297,7 +297,7 @@ jobs:
           retention-days: 7
 
   windows:
-    name: Windows x64 application bundle
+    name: Windows x64 application installer and bundle
     if: inputs.platform == 'all' || inputs.platform == 'windows'
     runs-on: windows-latest
     needs: preflight
@@ -322,7 +322,11 @@ jobs:
       - name: Build Windows application
         run: flutter build windows --${{ inputs.build_mode }} --build-number "${{ github.run_number }}"
 
-      - name: Package complete Windows x64 application folder
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+
+      - name: Package Windows x64 ZIP and per-user setup installer
         shell: pwsh
         run: |
           $versionLine = Select-String -Path pubspec.yaml -Pattern '^version:'
@@ -336,6 +340,20 @@ jobs:
           New-Item -ItemType Directory -Force -Path $out | Out-Null
           $zip = Join-Path $out "EOT-Windows-x64-$version-${{ inputs.build_mode }}.zip"
           Compress-Archive -Path (Join-Path $bundle '*') -DestinationPath $zip -CompressionLevel Optimal
+
+          $env:EOT_VERSION = $version
+          $env:EOT_WINDOWS_BUNDLE = $bundle
+          $env:EOT_PACKAGE_OUTPUT = $out
+          $env:EOT_WINDOWS_SETUP_NAME = "EOT-Windows-x64-$version-setup"
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) {
+            throw "Inno Setup compiler was not found at $iscc"
+          }
+          & $iscc "packaging/windows/eot-installer.iss"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup failed with exit code $LASTEXITCODE"
+          }
+
           @(
             "product=Events On Track"
             "platform=Windows x64"
@@ -344,10 +362,16 @@ jobs:
             "build_mode=${{ inputs.build_mode }}"
             "build_number=$env:GITHUB_RUN_NUMBER"
             "version=$version"
-            "signing=unsigned"
+            "signing=unsigned; SmartScreen may warn"
           ) | Set-Content -Encoding utf8 (Join-Path $out 'build-info.txt')
-          $hash = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
-          "$hash  $(Split-Path $zip -Leaf)" | Set-Content -Encoding ascii (Join-Path $out 'SHA256SUMS.txt')
+
+          $hashLines = @()
+          Get-ChildItem $out -File | Where-Object { $_.Name -notin @('build-info.txt', 'SHA256SUMS.txt') } | ForEach-Object {
+            $hash = (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLowerInvariant()
+            $hashLines += "$hash  $($_.Name)"
+          }
+          if ($hashLines.Count -eq 0) { throw "No Windows package files were created" }
+          $hashLines | Set-Content -Encoding ascii (Join-Path $out 'SHA256SUMS.txt')
           Get-ChildItem $out | Format-Table Name,Length
 
       - name: Upload Windows x64 package
