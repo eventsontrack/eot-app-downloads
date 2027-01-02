@@ -61,7 +61,7 @@ jobs:
 
       - name: Check native account Worker JavaScript syntax
         if: github.event_name == 'workflow_dispatch' && inputs.source_ref == 'native-auth-bridge' || github.event_name == 'push' && contains(github.event.head_commit.message, '[source:native-auth-bridge]')
-        run: node --check cloudflare/eot-native-account-api/worker.js
+        run: node --check ../cloudflare/eot-native-account-api/worker.js
 
       - name: Verify deployed EOT account API health and anonymous protection
         if: github.event_name == 'workflow_dispatch' && inputs.source_ref == 'native-auth-bridge' || github.event_name == 'push' && contains(github.event.head_commit.message, '[source:native-auth-bridge]')
