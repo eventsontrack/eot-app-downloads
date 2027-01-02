@@ -69,6 +69,10 @@ The exact EOT emblem supplied by the project owner is stored as the 512×512 can
 
 Android release signing is intentionally not configured with a committed key. A private upload keystore and local key.properties must be supplied only at release time; never use the debug signing configuration for a public release.
 
+## Build packages (manual workflow only)
+
+The separate GitHub Actions workflow `.github/workflows/package-native-clients.yml` can package Android, iOS, macOS and Windows from this Flutter source. It is triggered manually only; it is not called by push/PR source checks and does not use Floot native-build units. Read [the packaging/account guide](../docs/FLUTTER_RELEASE_AND_ACCOUNT_SETUP.md) before any package run. The workflow first runs analysis/tests, uploads platform artifacts with SHA-256 checksums, and retains the artifacts for 7 days. Android release mode requires a long-lived owner-kept keystore configured as GitHub Actions secrets. iOS output is unsigned without paid Apple distribution credentials; macOS output is unsigned/not notarized; Windows output is an unsigned app-folder ZIP.
+
 ## Run source checks
 
 Install Flutter stable, then from this directory:
