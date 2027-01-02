@@ -25,6 +25,7 @@ class EotEventCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final date = _dateRange(event.eventDate, event.endDate);
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
     return EotReveal(
       key: ValueKey('eot-event-reveal-${event.id}'),
       child: EotInteractiveScale(
@@ -112,7 +113,7 @@ class EotEventCard extends StatelessWidget {
                         visualDensity: VisualDensity.compact,
                         tooltip: isSaved ? 'Remove from Saved' : 'Save event',
                         onPressed: onToggleSaved,
-                        icon: Icon(isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, color: isSaved ? EotTheme.purple : EotTheme.muted),
+                        icon: _animatedSaveIcon(isSaved, reduceMotion),
                       ),
                     ]),
                   ],
@@ -161,6 +162,7 @@ class _EotEventDetailSheetState extends State<EotEventDetailSheet> {
   @override
   Widget build(BuildContext context) {
     final event = widget.event;
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
     return Container(
       constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .92),
@@ -225,7 +227,7 @@ class _EotEventDetailSheetState extends State<EotEventDetailSheet> {
           Wrap(spacing: 9, runSpacing: 9, children: [
             OutlinedButton.icon(
               onPressed: _toggleSaved,
-              icon: Icon(_isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded),
+              icon: _animatedSaveIcon(_isSaved, reduceMotion),
               label: Text(_isSaved ? 'Saved' : 'Save event'),
             ),
             OutlinedButton.icon(
@@ -250,6 +252,25 @@ class _EotEventDetailSheetState extends State<EotEventDetailSheet> {
     );
   }
 }
+
+
+Widget _animatedSaveIcon(bool isSaved, bool reduceMotion) => AnimatedSwitcher(
+      duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 190),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: .72, end: 1).animate(animation),
+          child: child,
+        ),
+      ),
+      child: Icon(
+        isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+        key: ValueKey(isSaved),
+        color: isSaved ? EotTheme.purple : EotTheme.muted,
+      ),
+    );
 
 class _PosterFallback extends StatelessWidget {
   const _PosterFallback();

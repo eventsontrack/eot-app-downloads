@@ -12,6 +12,7 @@ import 'screens/profile_screen.dart';
 import 'screens/saved_screen.dart';
 import 'screens/updates_screen.dart';
 import 'ui/ios_glass.dart';
+import 'ui/motion.dart';
 import 'ui/theme.dart';
 
 class EotApp extends StatelessWidget {
@@ -482,7 +483,8 @@ class _NavItem extends StatelessWidget {
           ),
         );
 
-    return Padding(
+    return EotInteractiveScale(
+      child: Padding(
       padding: EdgeInsets.symmetric(horizontal: desktop ? 8 : 3, vertical: desktop ? 6 : 0),
       child: Material(
         color: Colors.transparent,
@@ -545,7 +547,7 @@ class _NavItem extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 

@@ -437,6 +437,14 @@ class _PromoBannerCard extends StatelessWidget {
             Image.network(
               banner.imageUrl,
               fit: BoxFit.cover,
+              frameBuilder: (context, child, frame, syncLoaded) {
+                final reduceMotion = MediaQuery.of(context).disableAnimations;
+                return AnimatedOpacity(
+                  opacity: syncLoaded || frame != null ? 1 : 0,
+                  duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 320),
+                  child: child,
+                );
+              },
               errorBuilder: (_, __, ___) => const _BannerFallback(),
               loadingBuilder: (context, child, progress) => progress == null ? child : const _BannerFallback(),
             )
