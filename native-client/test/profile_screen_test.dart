@@ -104,6 +104,51 @@ void main() {
     expect(find.text('Save member profile to EOT'), findsOneWidget);
     expect(find.text('Achievement profile'), findsOneWidget);
     expect(find.text('Save achievement preferences'), findsOneWidget);
+
+    final bioField = find.byWidgetPredicate(
+      (widget) => widget is TextField && widget.decoration?.labelText == 'Bio',
+    );
+    await tester.enterText(bioField, 'Unsaved profile draft');
+
+    final refreshedSnapshot = EotAccountSnapshot(
+      savedEventIds: <String>{},
+      savedEvents: const <Map<String, dynamic>>[],
+      followedArtistIds: <String>{},
+      profile: <String, dynamic>{
+        ...snapshot.profile,
+        'bio': 'Updated on the EOT website',
+      },
+      achievementSettings: <String, dynamic>{
+        ...snapshot.achievementSettings,
+        'themeKey': 'silver',
+      },
+      points: <String, dynamic>{'linked': false},
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ProfileScreen(
+            user: const EotAuthUser(
+              id: 5,
+              email: 'member@example.com',
+              displayName: 'EOT Member',
+              role: 'user',
+            ),
+            authBusy: false,
+            onSignIn: _noOp,
+            onSignOut: _noOp,
+            accountSnapshot: refreshedSnapshot,
+            accountSyncing: false,
+            onSaveProfile: _noOpSave,
+            onSaveAchievementSettings: _noOpSave,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<TextField>(bioField).controller!.text, 'Unsaved profile draft');
+    expect(find.text('Metallic silver'), findsOneWidget);
   });
 
 }
