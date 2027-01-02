@@ -101,7 +101,7 @@ class _EotFrostedSurfaceState extends State<EotFrostedSurface>
               Container(
                 padding: widget.padding,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
+                  gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: highContrast
@@ -115,7 +115,7 @@ class _EotFrostedSurfaceState extends State<EotFrostedSurface>
                             Color(0xA43B3944),
                             Color(0xC51C1A23),
                           ],
-                    stops: [0, .52, 1],
+                    stops: const [0, .52, 1],
                   ),
                   borderRadius: BorderRadius.circular(widget.radius),
                   border: Border.all(
