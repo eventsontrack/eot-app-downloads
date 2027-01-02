@@ -1,8 +1,8 @@
 EOT Flutter package request
 Requested through the connected GitHub repository integration.
 Source ref: native-auth-bridge
-Platforms: ios only
+Platforms: all (Android, iOS, macOS and Windows)
 Build mode: debug
-Purpose: retry the unsigned iOS device app after the previous all-platform run cancelled the macOS runner job.
+Purpose: validate and rebuild all four native clients after adding the cloud profile editor, achievement preference controls, and their API/widget tests.
 Floot native builds: prohibited; use GitHub-hosted standard runners only.
-Request sequence: 8
+Request sequence: 9
