@@ -167,11 +167,22 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
     } catch (error) {
       if (!mounted) return;
       if (error is EotAccountApiException && error.statusCode == 401) {
-        // The next explicit sign-in attempt can renew the session.
+        // Remove the expired account session and immediately restore this
+        // device's own local view so another person's cloud choices are never
+        // left visible after an account switch.
         await _auth.logout();
+        final local = await Future.wait([
+          _store.savedIds(),
+          _store.savedSnapshots(),
+          _store.followedArtistIds(),
+        ]);
+        if (!mounted) return;
         setState(() {
           _authUser = null;
           _accountSnapshot = null;
+          _savedIds = local[0] as Set<String>;
+          _savedSnapshots = local[1] as Map<String, EotEvent>;
+          _followedArtistIds = local[2] as Set<String>;
         });
       }
     } finally {
