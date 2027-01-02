@@ -178,7 +178,7 @@ class EotAccountApi {
         .map((entry) => entry.value)
         .join(',');
     final sessionMatch = RegExp(
-      r'(?:^|,\s*)$_websiteSessionCookie=([^;,\s]+)',
+      '(?:^|,\\s*)${_websiteSessionCookie}=([^;,\\s]+)',
     ).firstMatch(setCookie);
     if (sessionMatch != null && sessionMatch.group(1)!.isNotEmpty) {
       await _onSessionRotated(sessionMatch.group(1)!);
