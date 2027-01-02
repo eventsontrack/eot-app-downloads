@@ -1,8 +1,8 @@
 EOT Flutter package request
 Requested through the connected GitHub repository integration.
 Source ref: native-client-preparation
-Platforms: all (Android, iOS, macOS, Windows)
+Platforms: android only
 Build mode: debug
 Purpose: owner-authorized first package validation run.
 Floot native builds: prohibited; use GitHub-hosted standard runners only.
-Request sequence: 1
+Request sequence: 2
