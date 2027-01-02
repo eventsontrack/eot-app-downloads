@@ -5,4 +5,4 @@ Platforms: all (Android, iOS, macOS, Windows)
 Build mode: debug
 Purpose: owner-authorized first package validation run.
 Floot native builds: prohibited; use GitHub-hosted standard runners only.
-Request sequence: 3
+Request sequence: 4
