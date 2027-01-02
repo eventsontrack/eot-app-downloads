@@ -454,6 +454,8 @@ class _AccountSettingsPanelState extends State<_AccountSettingsPanel> {
   bool _showStreak = false;
   bool _savingProfile = false;
   bool _savingAchievements = false;
+  bool _profileDirty = false;
+  bool _achievementDirty = false;
   String? _profileError;
   String? _achievementError;
 
@@ -495,6 +497,7 @@ class _AccountSettingsPanelState extends State<_AccountSettingsPanel> {
     _showWeeklyWins = s['showWeeklyWins'] != false;
     _showBadges = s['showEarnedBadges'] != false;
     _showStreak = s['showStreak'] == true;
+    _achievementDirty = false;
   }
 
   static String _joinList(dynamic value) => value is List
@@ -555,6 +558,7 @@ class _AccountSettingsPanelState extends State<_AccountSettingsPanel> {
       if (!mounted) return;
       widget.profile.addAll(updated);
       widget.achievementSettings.addAll(updated);
+      setState(() => _profileDirty = false);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Your EOT member profile has been saved to your existing account.'),
@@ -588,6 +592,7 @@ class _AccountSettingsPanelState extends State<_AccountSettingsPanel> {
       if (!mounted) return;
       widget.profile.addAll(updated);
       widget.achievementSettings.addAll(updated);
+      setState(() => _achievementDirty = false);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Your EOT achievement preferences have been saved to your account.'),
@@ -600,6 +605,20 @@ class _AccountSettingsPanelState extends State<_AccountSettingsPanel> {
     } finally {
       if (mounted) setState(() => _savingAchievements = false);
     }
+  }
+
+  void _editProfile(VoidCallback update) {
+    setState(() {
+      _profileDirty = true;
+      update();
+    });
+  }
+
+  void _editAchievements(VoidCallback update) {
+    setState(() {
+      _achievementDirty = true;
+      update();
+    });
   }
 
   Widget _toggle({
@@ -663,17 +682,18 @@ class _AccountSettingsPanelState extends State<_AccountSettingsPanel> {
               minLines: 2,
               maxLines: 4,
               maxLength: 320,
+              onChanged: (_) => _profileDirty = true,
             ),
             const SizedBox(height: 9),
-            TextField(controller: _city, decoration: _decoration('City'), textInputAction: TextInputAction.next, maxLength: 80),
+            TextField(controller: _city, decoration: _decoration('City'), textInputAction: TextInputAction.next, maxLength: 80, onChanged: (_) => _profileDirty = true),
             const SizedBox(height: 9),
-            TextField(controller: _genres, decoration: _decoration('Favourite genres', helper: 'Example: Indie, Electronic, Hip-hop'), textInputAction: TextInputAction.next),
+            TextField(controller: _genres, decoration: _decoration('Favourite genres', helper: 'Example: Indie, Electronic, Hip-hop'), textInputAction: TextInputAction.next, onChanged: (_) => _profileDirty = true),
             const SizedBox(height: 9),
-            TextField(controller: _artists, decoration: _decoration('Favourite artists', helper: 'Example: Arijit Singh, Papon'), textInputAction: TextInputAction.next),
+            TextField(controller: _artists, decoration: _decoration('Favourite artists', helper: 'Example: Arijit Singh, Papon'), textInputAction: TextInputAction.next, onChanged: (_) => _profileDirty = true),
             const SizedBox(height: 8),
-            _toggle(title: 'Show my city', detail: 'Allow your city to appear on your EOT achievement card.', value: _showCity, onChanged: (value) => setState(() => _showCity = value)),
-            _toggle(title: 'Show favourite interests', detail: 'Display your selected genres and artists.', value: _showFavorites, onChanged: (value) => setState(() => _showFavorites = value)),
-            _toggle(title: 'Show achievements', detail: 'Allow achievement badges to appear on your profile card.', value: _showAchievements, onChanged: (value) => setState(() => _showAchievements = value)),
+            _toggle(title: 'Show my city', detail: 'Allow your city to appear on your EOT achievement card.', value: _showCity, onChanged: (value) => _editProfile(() => _showCity = value)),
+            _toggle(title: 'Show favourite interests', detail: 'Display your selected genres and artists.', value: _showFavorites, onChanged: (value) => _editProfile(() => _showFavorites = value)),
+            _toggle(title: 'Show achievements', detail: 'Allow achievement badges to appear on your profile card.', value: _showAchievements, onChanged: (value) => _editProfile(() => _showAchievements = value)),
             if (_profileError != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -702,7 +722,7 @@ class _AccountSettingsPanelState extends State<_AccountSettingsPanel> {
                 DropdownMenuItem(value: 'festival', child: Text('Festival')),
                 DropdownMenuItem(value: 'gold', child: Text('Gold')),
               ],
-              onChanged: (value) => setState(() => _theme = value ?? 'midnight'),
+              onChanged: (value) => _editAchievements(() => _theme = value ?? 'midnight'),
             ),
             const SizedBox(height: 9),
             DropdownButtonFormField<String>(
@@ -716,7 +736,7 @@ class _AccountSettingsPanelState extends State<_AccountSettingsPanel> {
                 DropdownMenuItem(value: 'magenta', child: Text('Magenta')),
                 DropdownMenuItem(value: 'gold', child: Text('Gold')),
               ],
-              onChanged: (value) => setState(() => _accent = value ?? 'purple'),
+              onChanged: (value) => _editAchievements(() => _accent = value ?? 'purple'),
             ),
             const SizedBox(height: 9),
             DropdownButtonFormField<String>(
@@ -728,13 +748,13 @@ class _AccountSettingsPanelState extends State<_AccountSettingsPanel> {
                 DropdownMenuItem(value: 'grid', child: Text('Badge grid')),
                 DropdownMenuItem(value: 'minimal', child: Text('Minimal')),
               ],
-              onChanged: (value) => setState(() => _cardStyle = value ?? 'showcase'),
+              onChanged: (value) => _editAchievements(() => _cardStyle = value ?? 'showcase'),
             ),
             const SizedBox(height: 8),
-            _toggle(title: 'Show points on my achievement card', detail: 'Display points when your account has a verified point record.', value: _showPoints, onChanged: (value) => setState(() => _showPoints = value)),
-            _toggle(title: 'Show weekly wins', detail: 'Display your published weekly recognition.', value: _showWeeklyWins, onChanged: (value) => setState(() => _showWeeklyWins = value)),
-            _toggle(title: 'Show earned badges', detail: 'Display badges earned through EOT activity.', value: _showBadges, onChanged: (value) => setState(() => _showBadges = value)),
-            _toggle(title: 'Show activity streak', detail: 'Display your active-day streak when available.', value: _showStreak, onChanged: (value) => setState(() => _showStreak = value)),
+            _toggle(title: 'Show points on my achievement card', detail: 'Display points when your account has a verified point record.', value: _showPoints, onChanged: (value) => _editAchievements(() => _showPoints = value)),
+            _toggle(title: 'Show weekly wins', detail: 'Display your published weekly recognition.', value: _showWeeklyWins, onChanged: (value) => _editAchievements(() => _showWeeklyWins = value)),
+            _toggle(title: 'Show earned badges', detail: 'Display badges earned through EOT activity.', value: _showBadges, onChanged: (value) => _editAchievements(() => _showBadges = value)),
+            _toggle(title: 'Show activity streak', detail: 'Display your active-day streak when available.', value: _showStreak, onChanged: (value) => _editAchievements(() => _showStreak = value)),
             const Padding(
               padding: EdgeInsets.only(top: 8),
               child: Text(
