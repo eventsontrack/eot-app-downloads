@@ -100,6 +100,7 @@ void main() {
           (payload['json'] as Map<String, dynamic>)['tempToken'],
           'one-time-token',
         );
+        expect(payload['meta'], {'values': {}, 'v': 1});
         return http.Response(
           jsonEncode({
             'json': {
