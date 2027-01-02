@@ -37,8 +37,34 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  preflight:
+    name: Flutter analysis and test gate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: native-client
+    steps:
+      - name: Check out selected source branch
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Analyze source
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run unit and widget tests
+        run: flutter test
+
   android:
     name: Android APK / AAB
+    needs: preflight
     if: inputs.platform == 'all' || inputs.platform == 'android'
     runs-on: ubuntu-latest
     defaults:
@@ -137,6 +163,7 @@ jobs:
     name: iOS device app (unsigned)
     if: inputs.platform == 'all' || inputs.platform == 'ios'
     runs-on: macos-latest
+    needs: preflight
     defaults:
       run:
         working-directory: native-client
@@ -182,6 +209,7 @@ jobs:
     name: macOS app and DMG (unsigned)
     if: inputs.platform == 'all' || inputs.platform == 'macos'
     runs-on: macos-latest
+    needs: preflight
     defaults:
       run:
         working-directory: native-client
@@ -230,6 +258,7 @@ jobs:
     name: Windows x64 application bundle
     if: inputs.platform == 'all' || inputs.platform == 'windows'
     runs-on: windows-latest
+    needs: preflight
     defaults:
       run:
         working-directory: native-client
