@@ -338,10 +338,11 @@ class EotAuthService {
         .map((entry) => entry.value)
         .join(',');
     if (raw.isEmpty) return null;
-    final match = RegExp(
-      r'(?:^|,\s*)$_sessionCookieName=([^;,\s]+)',
-    ).firstMatch(raw);
-    return match?.group(1);
+    final firstCookie = raw.split(',').first.trim().split(';').first.trim();
+    final prefix = '$_sessionCookieName=';
+    return firstCookie.startsWith(prefix)
+        ? firstCookie.substring(prefix.length)
+        : null;
   }
 
   static String _newUuidV4() {
