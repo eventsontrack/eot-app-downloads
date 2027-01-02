@@ -2,6 +2,18 @@
 
 This guide describes the publication requirements. It does not mean that installers have already been built or uploaded.
 
+## Current Flutter packaging workflow
+
+The separate .github/workflows/package-native-clients.yml workflow on the default branch is manual-only. It checks out the native-client-preparation source branch by default, runs Flutter analysis/tests, and packages the chosen target(s). It does not use Floot's native-build allowance and does not run on source pushes.
+
+- Android debug: installable debug APK. Android release: signed APK and AAB after the long-lived owner keystore is supplied as Actions secrets.
+- iOS: zipped, unsigned device .app bundle; not an IPA, TestFlight or App Store upload.
+- macOS: zipped .app; release mode also creates a DMG. Xcode ad-hoc signing only; no Developer ID signing or notarization.
+- Windows x64: complete application ZIP plus an Inno Setup per-user installer EXE. Neither is Authenticode-signed; no MSIX Store package is produced.
+- Artifacts and SHA-256 manifests are uploaded to the Actions run for 7 days. Nothing is automatically published to stores or to a GitHub Release.
+
+See docs/FLUTTER_RELEASE_AND_ACCOUNT_SETUP.md for the developer-account constraints and signing setup. Do not run the package workflow until the owner asks for actual package generation.
+
 ## Android
 
 - Publish a production-signed APK for direct installation, or a signed AAB through Google Play.
