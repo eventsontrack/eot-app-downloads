@@ -64,6 +64,29 @@ void main() {
     expect(selected, 3);
   });
 
+  testWidgets('high-contrast glass uses a solid fallback without a reflective sweep', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.macOS),
+        home: MediaQuery(
+          data: const MediaQueryData(highContrast: true),
+          child: const Scaffold(
+            body: Padding(
+              padding: EdgeInsets.all(12),
+              child: EotFrostedSurface(
+                child: SizedBox(width: 160, height: 80),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('eot-glass-sheen')), findsNothing);
+    expect(find.byType(BackdropFilter), findsOneWidget);
+  });
+
   testWidgets('glass selection uses immediate movement when reduced motion is enabled', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
