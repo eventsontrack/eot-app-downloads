@@ -79,9 +79,9 @@ For personal-device testing, use a Mac with Xcode, open native-client/ios/Runner
 
 The workflow produces an app ZIP for both modes and a DMG in release mode. Xcode uses ad-hoc signing in this project; neither artifact receives Developer ID distribution signing or notarization.
 
-- It can be compiled on the GitHub-hosted macOS runner; the owner does not need a Mac just to obtain an unsigned build artifact.
+- It can be compiled on the GitHub-hosted macOS runner; the owner does not need a Mac just to obtain the ad-hoc signed, non-notarized build artifact.
 - The free Apple account does not provide Developer ID distribution signing or notarization.
-- An unsigned DMG may trigger Gatekeeper/security warnings and is for controlled testing only; it is not a polished public distribution package.
+- The DMG is not Developer ID signed or notarized, may trigger Gatekeeper/security warnings and is for controlled testing only; it is not a polished public distribution package.
 - For frictionless public download outside the Mac App Store, use a paid Apple Developer Program membership, Developer ID Application signing, hardened runtime and Apple notarization. A Mac App Store release has separate store submission requirements.
 
 ### Windows
