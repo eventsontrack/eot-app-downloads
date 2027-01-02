@@ -33,6 +33,65 @@ The workflow is manual-only. A source push cannot create an APK, IPA, DMG, or Wi
 
 ## Platform outputs and account restrictions
 
+### Android command-line build on your own computer
+
+The Flutter Android project can also be built directly from a terminal. This uses the Android SDK and Gradle through Flutter; it does not use Floot.
+
+Prerequisites:
+- Flutter stable (the bundled Dart SDK is used).
+- JDK 17 or newer.
+- Android SDK Command-line Tools, the Android SDK platform required by the installed Flutter stable release, and Android SDK Build-Tools.
+- Set `ANDROID_HOME` to the Android SDK directory and make sure `platform-tools` and `cmdline-tools/latest/bin` are on `PATH`.
+
+Verify the toolchain and accept the Android SDK licences:
+
+~~~bash
+flutter doctor -v
+flutter doctor --android-licenses
+~~~
+
+From the repository's Flutter project directory:
+
+~~~bash
+cd native-client
+flutter pub get
+flutter analyze --no-fatal-infos
+flutter test
+flutter build apk --debug
+~~~
+
+The installable test APK is created at:
+
+`native-client/build/app/outputs/flutter-apk/app-debug.apk`
+
+For a **signed release**, first create one long-lived owner-controlled keystore and back it up securely. Do this once, not for every build:
+
+~~~bash
+keytool -genkeypair -v -keystore android/eot-upload-keystore.jks -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 -alias eot-upload
+~~~
+
+Create the local-only file `native-client/android/key.properties` (never commit it) with the following values, replacing the placeholders with the passwords you created:
+
+~~~properties
+storePassword=YOUR_STORE_PASSWORD
+keyPassword=YOUR_KEY_PASSWORD
+keyAlias=eot-upload
+storeFile=eot-upload-keystore.jks
+~~~
+
+Then run:
+
+~~~bash
+flutter build apk --release
+flutter build appbundle --release
+~~~
+
+Release outputs:
+- `native-client/build/app/outputs/flutter-apk/app-release.apk`
+- `native-client/build/app/outputs/bundle/release/app-release.aab`
+
+Keep the keystore and its passwords private and backed up. Every future Android update must use the same signing identity. A debug APK is suitable for device testing only; it is not the signed production release.
+
 ### Android
 
 Debug mode:
