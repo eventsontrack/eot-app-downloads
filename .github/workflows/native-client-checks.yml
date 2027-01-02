@@ -308,6 +308,15 @@ jobs:
                       assert icon.format == "PNG" and icon.size == (size, size), f"{path}: expected {size}x{size}, got {icon.size}"
                   android_count += 1
 
+          from PIL import ImageChops
+          expected_header = source.convert("RGBA").resize((256, 256), Image.Resampling.LANCZOS)
+          for filename in ("assets/branding/eot-app-icon.png", "assets/branding/eot-app-icon-256.png"):
+              with Image.open(filename) as header:
+                  assert header.format == "PNG" and header.size == (256, 256), f"{filename}: invalid generated header image"
+                  assert ImageChops.difference(header.convert("RGBA"), expected_header).getbbox() is None, f"{filename}: does not match the canonical EOT emblem"
+          with Image.open("assets/branding/eot-app-icon-256.webp") as compatibility_webp:
+              assert compatibility_webp.format == "WEBP" and compatibility_webp.size == (256, 256)
+
           adaptive_path = Path("android/app/src/main/res/drawable-nodpi/eot_app_icon_foreground.png")
           with Image.open(adaptive_path) as adaptive_icon:
               assert adaptive_icon.format == "PNG" and adaptive_icon.size == (432, 432)
@@ -338,6 +347,9 @@ jobs:
           git add windows/runner/resources/app_icon.ico
           git add android/app/src/main/res/mipmap-*
           git add android/app/src/main/res/drawable-nodpi/eot_app_icon_foreground.png
+          git add assets/branding/eot-app-icon.png
+          git add assets/branding/eot-app-icon-256.png
+          git add assets/branding/eot-app-icon-256.webp
           if ! git diff --cached --quiet; then
             git commit -m "ci: generate official EOT native icon assets"
             git push
