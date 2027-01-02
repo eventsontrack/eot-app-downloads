@@ -5,9 +5,16 @@ import '../ui/theme.dart';
 import '../widgets/content_frame.dart';
 
 class AchievementsScreen extends StatelessWidget {
-  const AchievementsScreen({super.key, required this.leaderboard});
+  const AchievementsScreen({
+    super.key,
+    required this.leaderboard,
+    required this.accountPoints,
+    required this.accountSignedIn,
+  });
 
   final EotWeeklyLeaderboard? leaderboard;
+  final Map<String, dynamic>? accountPoints;
+  final bool accountSignedIn;
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +74,7 @@ class AchievementsScreen extends StatelessWidget {
           const SizedBox(height: 25),
           const _SectionTitle(eyebrow: 'YOUR PERSONAL JOURNEY', title: 'Achievements and milestones'),
           const SizedBox(height: 12),
-          const _PersonalAchievementsGate(),
+          _PersonalAchievementsGate(points: accountPoints, signedIn: accountSignedIn),
         ],
       ),
     );
@@ -179,43 +186,133 @@ class _LeaderboardPanel extends StatelessWidget {
 }
 
 class _PersonalAchievementsGate extends StatelessWidget {
-  const _PersonalAchievementsGate();
+  const _PersonalAchievementsGate({required this.points, required this.signedIn});
+
+  final Map<String, dynamic>? points;
+  final bool signedIn;
+
+  @override
+  Widget build(BuildContext context) {
+    final linked = points?['linked'] == true;
+    final total = _asInt(points?['totalPoints']);
+    final weekly = _asInt(points?['weeklyPoints']);
+    final title = !signedIn
+        ? 'Sign in to view your EOT progress'
+        : points == null
+            ? 'Connecting your EOT progress'
+            : linked
+                ? 'Your EOT points'
+                : 'Your EOT participant link is pending';
+    final body = !signedIn
+        ? 'Sign in with the EOT account you already use. Your personal account points will only be shown after EOT verifies your session.'
+        : points == null
+            ? 'Your account is signed in. Your points and achievement records are being retrieved from the shared EOT database.'
+            : linked
+                ? 'Your point totals are linked to your existing EOT participant record. Your public sharing preferences remain controlled by your EOT profile settings.'
+                : 'Your account is securely connected, but EOT has not linked it to an existing participant record yet. No points have been invented or assigned.';
+    return Container(
+      padding: const EdgeInsets.all(17),
+      decoration: BoxDecoration(
+        color: EotTheme.panel,
+        borderRadius: BorderRadius.circular(19),
+        border: Border.all(color: EotTheme.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                linked ? Icons.emoji_events_rounded : Icons.lock_outline_rounded,
+                color: EotTheme.purple,
+                size: 20,
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                ),
+              ),
+              if (linked)
+                const _FeatureTag('CONNECTED'),
+            ],
+          ),
+          const SizedBox(height: 9),
+          Text(
+            body,
+            style: const TextStyle(color: EotTheme.muted, fontSize: 11, height: 1.55),
+          ),
+          if (linked) ...[
+            const SizedBox(height: 15),
+            Row(
+              children: [
+                Expanded(
+                  child: _PointsMetric(
+                    label: 'TOTAL POINTS',
+                    value: total.toString(),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _PointsMetric(
+                    label: 'THIS WEEK',
+                    value: weekly.toString(),
+                  ),
+                ),
+              ],
+            ),
+            if (points?['weekStart'] is String) ...[
+              const SizedBox(height: 9),
+              Text(
+                'Week beginning ${points!['weekStart']}',
+                style: const TextStyle(color: EotTheme.muted, fontSize: 9),
+              ),
+            ],
+          ],
+          const SizedBox(height: 13),
+          const Wrap(
+            spacing: 7,
+            runSpacing: 7,
+            children: [
+              _FeatureTag('Points'),
+              _FeatureTag('Badges'),
+              _FeatureTag('Weekly wins'),
+              _FeatureTag('Streaks'),
+              _FeatureTag('Profile themes'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  static int _asInt(dynamic value) {
+    if (value is int) return value;
+    return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
+}
+
+class _PointsMetric extends StatelessWidget {
+  const _PointsMetric({required this.label, required this.value});
+
+  final String label;
+  final String value;
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(17),
+        padding: const EdgeInsets.all(13),
         decoration: BoxDecoration(
-          color: EotTheme.panel,
-          borderRadius: BorderRadius.circular(19),
+          color: EotTheme.raised,
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(color: EotTheme.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
-              children: [
-                Icon(Icons.lock_outline_rounded, color: EotTheme.purple, size: 20),
-                SizedBox(width: 9),
-                Expanded(child: Text('Personal achievements are not connected yet', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800))),
-              ],
-            ),
-            const SizedBox(height: 9),
-            const Text(
-              'Your points, earned badges, weekly wins, streaks and customizable achievement card will appear here after secure sign-in is connected to your existing EOT account. Nothing is guessed or stored against an unverified account.',
-              style: TextStyle(color: EotTheme.muted, fontSize: 11, height: 1.55),
-            ),
-            const SizedBox(height: 13),
-            const Wrap(
-              spacing: 7,
-              runSpacing: 7,
-              children: [
-                _FeatureTag('Points'),
-                _FeatureTag('Badges'),
-                _FeatureTag('Weekly wins'),
-                _FeatureTag('Streaks'),
-                _FeatureTag('Profile themes'),
-              ],
-            ),
+            Text(label, style: const TextStyle(color: EotTheme.muted, fontSize: 8, letterSpacing: 1.1, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 5),
+            Text(value, style: const TextStyle(color: EotTheme.silver, fontSize: 23, fontWeight: FontWeight.w900)),
           ],
         ),
       );
