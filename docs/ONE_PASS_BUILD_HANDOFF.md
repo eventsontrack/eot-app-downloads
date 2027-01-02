@@ -20,6 +20,17 @@ This document is designed to keep the limited Floot native-build allowance prote
 - Complete the download portal and GitHub release-preflight setup.
 - Prepare a draft GitHub Release and release-manifest.json only after actual packages exist.
 
+## GitHub Flutter package workflow
+
+- The separate `.github/workflows/package-native-clients.yml` workflow is `workflow_dispatch` only. It is manual and does not run on push or pull request.
+- It first runs Flutter analysis/tests and then builds only the selected Android/iOS/macOS/Windows targets on standard GitHub-hosted runners. It uploads artifacts with SHA-256 files for 7 days.
+- It is not a Floot build and does not use Floot's two reserved native-build units.
+- Android debug produces a test APK; Android release requires the owner's long-lived keystore via Actions secrets and produces signed APK/AAB outputs.
+- iOS artifacts are unsigned device app bundles. The free Apple Personal Team can be used for limited owner-device Xcode testing; TestFlight/App Store distribution requires paid Apple Developer Program membership.
+- macOS artifacts are unsigned/unnotarized .app ZIP and DMG files until Developer ID signing/notarization is available.
+- Windows artifacts are complete unsigned x64 app-folder ZIPs, not MSI/MSIX installers. Microsoft Store submission additionally requires a verified Partner Center app identity and an MSIX/MSIXBundle package.
+- Follow [FLUTTER_RELEASE_AND_ACCOUNT_SETUP.md](FLUTTER_RELEASE_AND_ACCOUNT_SETUP.md) for the account and signing steps. Do not trigger the package workflow until the owner explicitly asks for actual package generation.
+
 ## Build-window sequence (only after explicit owner approval)
 
 1. Re-read Floot publish status and confirm the remaining native-build allowance.
