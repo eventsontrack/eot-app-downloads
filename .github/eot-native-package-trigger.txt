@@ -5,4 +5,4 @@ Platforms: android only (universal + arm64-v8a, armeabi-v7a and x86_64 split APK
 Build mode: debug
 Purpose: rebuild ABI-specific APKs after fixing shell-escaped APK listing in the package step.
 Floot native builds: prohibited; use GitHub-hosted standard runners only.
-Request sequence: 15
+Request sequence: 16
