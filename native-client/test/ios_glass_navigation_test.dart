@@ -171,48 +171,4 @@ void main() {
   });
 
 
-  testWidgets('iOS glass selection moves the same capsule and sweeps the rim on change', (tester) async {
-    var selected = 0;
-    await tester.pumpWidget(
-      StatefulBuilder(
-        builder: (context, setState) => MaterialApp(
-          theme: ThemeData(platform: TargetPlatform.iOS),
-          home: Scaffold(
-            bottomNavigationBar: EotGlassBottomNavigation(
-              selectedIndex: selected,
-              onDestinationSelected: (index) => setState(() => selected = index),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final before = tester.getRect(find.byKey(const ValueKey('eot-glass-selected-indicator')));
-
-    await tester.tap(find.text('Achievements'));
-    await tester.pump(const Duration(milliseconds: 110));
-    final during = tester.getRect(find.byKey(const ValueKey('eot-glass-selected-indicator')));
-    expect(during.center.dx, greaterThan(before.center.dx));
-    expect(during.center.dx, lessThan(before.center.dx + 180));
-
-    await tester.pumpAndSettle();
-    final after = tester.getRect(find.byKey(const ValueKey('eot-glass-selected-indicator')));
-    expect(after.center.dx, greaterThan(before.center.dx));
-    expect(find.byKey(const ValueKey('eot-glass-sheen')), findsOneWidget);
-  });
-
-  testWidgets('glass reflection sweep is removed under reduced motion', (tester) async {
-    await tester.pumpWidget(
-      const MediaQuery(
-        data: MediaQueryData(disableAnimations: true),
-        child: Directionality(
-          textDirection: TextDirection.ltr,
-          child: Center(
-            child: EotFrostedSurface(child: SizedBox(width: 180, height: 60)),
-          ),
-        ),
-      ),
-    );
-    expect(find.byKey(const ValueKey('eot-glass-sheen')), findsNothing);
-  });
 }

@@ -293,9 +293,7 @@ class _GlassDestination extends StatelessWidget {
                     transitionBuilder: (child, animation) => FadeTransition(
                       opacity: animation,
                       child: ScaleTransition(
-                        scale: Tween<double>(begin: .72, end: 1).animate(
-                          CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
-                        ),
+                        scale: Tween<double>(begin: .72, end: 1).animate(animation),
                         child: child,
                       ),
                     ),
@@ -451,9 +449,7 @@ class _GlassRailDestination extends StatelessWidget {
                     transitionBuilder: (child, animation) => FadeTransition(
                       opacity: animation,
                       child: ScaleTransition(
-                        scale: Tween<double>(begin: .72, end: 1).animate(
-                          CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
-                        ),
+                        scale: Tween<double>(begin: .72, end: 1).animate(animation),
                         child: child,
                       ),
                     ),
