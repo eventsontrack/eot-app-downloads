@@ -1,0 +1,5 @@
+Events On Track — Android ARMv7 compatibility build
+Build mode: debug
+Architecture: armeabi-v7a only
+Source: native-auth-bridge
+Reason: device-specific build for the reported POCO C51 / 32-bit Android Go handset.
