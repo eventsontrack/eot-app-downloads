@@ -3,6 +3,6 @@ Requested through the connected GitHub repository integration.
 Source ref: native-auth-bridge
 Platforms: Android only — universal plus dedicated 32-bit ARMv7 build
 Build mode: debug
-Purpose: build and emulator-smoke-test a dedicated armeabi-v7a APK for 32-bit Android Go devices, addressing the reported missing native-library install/runtime error.
+Purpose: retry the 32-bit Android ARMv7 package after correcting the dedicated device-specific build trigger.
 Floot native builds: prohibited; use GitHub-hosted standard runners only.
-Request sequence: 17
+Request sequence: 16
