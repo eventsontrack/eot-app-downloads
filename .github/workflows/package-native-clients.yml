@@ -359,6 +359,65 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  macos-intel:
+    name: macOS Intel x64 app (not Developer ID signed)
+    if: (github.event_name == 'workflow_dispatch' && ((inputs.platform || 'all') == 'all' || (inputs.platform || 'all') == 'macos') && (inputs.build_mode || 'debug') == 'debug') || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[platform:macos]') || contains(github.event.head_commit.message, '[platform:all]')))
+    runs-on: macos-26-intel
+    needs: preflight
+    defaults:
+      run:
+        working-directory: native-client
+    steps:
+      - name: Check out selected Flutter source ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[source:native-auth-bridge]') && 'native-auth-bridge' || (inputs.source_ref || 'native-client-preparation') }}
+
+      - name: Set up Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Build macOS Intel application
+        run: flutter build macos --debug --build-number "${{ github.run_number }}"
+
+      - name: Package macOS Intel app
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE_COMMIT="$(git rev-parse HEAD)"
+          VERSION="$(sed -n 's/^version: *\\([^+]*\\).*/\\1/p' pubspec.yaml | tr -d '"' | tr -d "'")"
+          APP="build/macos/Build/Products/Debug/Events On Track.app"
+          test -d "$APP"
+          OUT="$RUNNER_TEMP/eot-packages"
+          mkdir -p "$OUT"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "$OUT/EOT-macOS-$VERSION-Intel-x86_64-no-DeveloperID-app.zip"
+          {
+            echo "product=Events On Track"
+            echo "platform=macOS"
+            echo "architecture=x86_64"
+            echo "source_ref=native-auth-bridge"
+            echo "source_commit=$SOURCE_COMMIT"
+            echo "build_mode=debug"
+            echo "build_number=${{ github.run_number }}"
+            echo "version=$VERSION"
+            echo "distribution_signing=not Developer ID signed or notarized"
+          } > "$OUT/build-info.txt"
+          (cd "$OUT" && shasum -a 256 * > SHA256SUMS.txt)
+          ls -lh "$OUT"
+
+      - name: Upload macOS Intel app package
+        uses: actions/upload-artifact@v4
+        with:
+          name: EOT-macOS-Intel-x86_64-debug-${{ github.run_number }}
+          path: ${{ runner.temp }}/eot-packages/*
+          if-no-files-found: error
+          retention-days: 7
+
   windows:
     name: Windows x64 application installer and bundle
     if: (github.event_name == 'workflow_dispatch' && ((inputs.platform || 'all') == 'all' || (inputs.platform || 'all') == 'windows')) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[platform:windows]') || contains(github.event.head_commit.message, '[platform:all]')))
