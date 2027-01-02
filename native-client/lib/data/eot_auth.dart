@@ -233,6 +233,7 @@ class EotAuthService {
           headers: const {'Content-Type': 'application/json'},
           body: jsonEncode({
             'json': {'tempToken': tempToken},
+            'meta': {'values': {}, 'v': 1},
           }),
         )
         .timeout(const Duration(seconds: 20));
