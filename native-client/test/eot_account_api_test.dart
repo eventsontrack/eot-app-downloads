@@ -22,12 +22,44 @@ class _AccountHttpClient extends http.BaseClient {
   }
 }
 
+Map<String, dynamic> _defaultMemberProfile() => {
+      'bio': '',
+      'city': '',
+      'favoriteGenres': <String>[],
+      'favoriteArtists': <String>[],
+      'showCity': false,
+      'showFavorites': false,
+      'showAchievements': true,
+      'themeKey': 'midnight',
+      'accentKey': 'purple',
+      'cardStyle': 'showcase',
+      'showPoints': false,
+      'showWeeklyWins': true,
+      'showEarnedBadges': true,
+      'showStreak': false,
+      'featuredAchievementKey': '',
+      'pinnedAchievements': <String>[],
+    };
+
 void main() {
-  test('fetches the account snapshot using the verified session token', () async {
+  test('fetches account data and the same website member profile record', () async {
     final client = _AccountHttpClient((request) async {
-      expect(request.method, 'GET');
-      expect(request.url.path, '/api/account/me');
-      expect(request.headers['X-EOT-Session'], 'verified-session-token');
+      expect(request, isA<http.Request>());
+      final typed = request as http.Request;
+      if (typed.url.host == 'events-on-track.floot.app') {
+        expect(typed.method, 'GET');
+        expect(typed.url.path, '/_api/user/member_profile');
+        expect(typed.headers['Cookie'], 'floot_built_app_session=verified-session-token');
+        return http.Response(
+          jsonEncode({'profile': {..._defaultMemberProfile(), 'bio': 'Live music fan'}}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+
+      expect(typed.method, 'GET');
+      expect(typed.url.path, '/api/account/me');
+      expect(typed.headers['X-EOT-Session'], 'verified-session-token');
       return http.Response(
         jsonEncode({
           'user': {
@@ -35,8 +67,8 @@ void main() {
             'email': 'member@example.com',
             'displayName': 'EOT Member',
           },
-          'profile': {'displayName': 'EOT Member'},
-          'achievementSettings': {'themeKey': 'midnight'},
+          'profile': {'unusedD1Profile': true},
+          'achievementSettings': {'unusedD1Settings': true},
           'savedEventIds': ['event-1'],
           'savedEvents': [
             {'id': 'event-1', 'title': 'EOT Live', 'status': 'published'},
@@ -53,10 +85,9 @@ void main() {
         headers: {'content-type': 'application/json'},
       );
     });
-    var token = 'verified-session-token';
     final api = EotAccountApi(
-      readSessionToken: () async => token,
-      onSessionRotated: (value) async => token = value,
+      readSessionToken: () async => 'verified-session-token',
+      onSessionRotated: (_) async {},
       client: client,
     );
 
@@ -66,6 +97,8 @@ void main() {
     expect(snapshot.savedEvents.single['id'], 'event-1');
     expect(snapshot.followedArtistIds, {'artist-1'});
     expect(snapshot.points['totalPoints'], 120);
+    expect(snapshot.profile['bio'], 'Live music fan');
+    expect(snapshot.achievementSettings['themeKey'], 'midnight');
     api.dispose();
   });
 
@@ -144,27 +177,29 @@ void main() {
     api.dispose();
   });
 
-  test('updates profile and achievement preferences through verified account routes', () async {
+  test('saves native profile and achievement settings to the website profile API', () async {
     final seen = <String>[];
     final client = _AccountHttpClient((request) async {
-      expect(request.headers['X-EOT-Session'], 'verified-session-token');
-      expect(request, isA<http.Request>());
       final typed = request as http.Request;
-      seen.add(typed.method + ' ' + typed.url.path);
-      final body = jsonDecode(typed.body) as Map<String, dynamic>;
-      if (typed.url.path == '/api/account/profile') {
-        expect(body['displayName'], 'EOT Member');
+      expect(typed.url.host, 'events-on-track.floot.app');
+      expect(typed.url.path, '/_api/user/member_profile');
+      expect(typed.headers['Cookie'], 'floot_built_app_session=verified-session-token');
+      seen.add(typed.method);
+
+      if (typed.method == 'GET') {
         return http.Response(
-          jsonEncode({'ok': true, 'profile': {'displayName': 'EOT Member', 'profileVisibility': 'private'}}),
+          jsonEncode({'profile': _defaultMemberProfile()}),
           200,
+          headers: {'content-type': 'application/json'},
         );
       }
-      expect(typed.url.path, '/api/account/achievement-settings');
-      expect(body['themeKey'], 'neon_purple');
-      expect(body['showEarnedBadges'], isTrue);
+
+      final body = jsonDecode(typed.body) as Map<String, dynamic>;
+      final profile = {..._defaultMemberProfile(), ...body};
       return http.Response(
-        jsonEncode({'ok': true, 'settings': {'themeKey': 'neon_purple', 'showEarnedBadges': true}}),
+        jsonEncode({'ok': true, 'profile': profile}),
         200,
+        headers: {'content-type': 'application/json'},
       );
     });
     final api = EotAccountApi(
@@ -173,19 +208,20 @@ void main() {
       client: client,
     );
 
-    final profile = await api.updateProfile({'displayName': 'EOT Member'});
+    final profile = await api.updateProfile({
+      'bio': 'Live music fan',
+      'favoriteGenres': ['Indie', 'Electronic'],
+    });
     final settings = await api.updateAchievementSettings({
       'themeKey': 'neon_purple',
       'showEarnedBadges': true,
     });
 
-    expect(profile['profileVisibility'], 'private');
+    expect(profile['bio'], 'Live music fan');
+    expect(profile['favoriteGenres'], ['Indie', 'Electronic']);
+    expect(settings['bio'], 'Live music fan');
     expect(settings['themeKey'], 'neon_purple');
-    expect(seen, [
-      'PUT /api/account/profile',
-      'PUT /api/account/achievement-settings',
-    ]);
+    expect(seen, ['GET', 'POST', 'POST']);
     api.dispose();
   });
-
 }
