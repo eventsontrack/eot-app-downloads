@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/eot_auth.dart';
+import '../data/eot_account_api.dart';
 import '../ui/theme.dart';
 import '../widgets/content_frame.dart';
 
@@ -12,16 +13,22 @@ class ProfileScreen extends StatelessWidget {
     required this.authBusy,
     required this.onSignIn,
     required this.onSignOut,
+    required this.accountSnapshot,
+    required this.accountSyncing,
   });
 
   final EotAuthUser? user;
   final bool authBusy;
   final Future<void> Function() onSignIn;
   final Future<void> Function() onSignOut;
+  final EotAccountSnapshot? accountSnapshot;
+  final bool accountSyncing;
 
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final cloudConnected = user != null && accountSnapshot != null;
+    final pointsLinked = accountSnapshot?.points['linked'] == true;
     return EotContentFrame(
       child: ListView(
         key: const PageStorageKey('profile-list'),
@@ -38,7 +45,7 @@ class ProfileScreen extends StatelessWidget {
                 child: child,
               ),
             ),
-            child: _ProfileHero(user: user),
+            child: _ProfileHero(user: user, cloudConnected: cloudConnected),
           ),
           const SizedBox(height: 16),
           _AccountAccessCard(
@@ -81,22 +88,50 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   SizedBox(
                     width: width,
-                    child: const _CapabilityCard(
+                    child: _CapabilityCard(
                       icon: Icons.account_circle_rounded,
                       title: 'Personal profile and points',
-                      detail: 'The existing EOT Google sign-in can authenticate your account. Personal profile, points and achievements still need the Cloudflare account-data bridge.',
-                      status: 'Cloud profile sync pending',
-                      ready: false,
+                      detail: user == null
+                          ? 'Sign in with your existing EOT account to access your private profile and achievement settings.'
+                          : accountSyncing
+                              ? 'Connecting your verified account to the shared EOT database.'
+                              : !cloudConnected
+                                  ? 'Your account is signed in, but the shared profile service could not be reached yet.'
+                                  : pointsLinked
+                                      ? 'Your profile and achievement settings are connected. Your existing EOT participant record is linked for points.'
+                                      : 'Your profile and achievement settings are connected. Points will appear after your existing EOT participant record is linked.',
+                      status: user == null
+                          ? 'Sign-in required'
+                          : accountSyncing
+                              ? 'Syncing account'
+                              : !cloudConnected
+                                  ? 'Account sync unavailable'
+                                  : pointsLinked
+                                      ? 'Profile and points connected'
+                                      : 'Profile connected · points link pending',
+                      ready: cloudConnected,
                     ),
                   ),
                   SizedBox(
                     width: width,
-                    child: const _CapabilityCard(
+                    child: _CapabilityCard(
                       icon: Icons.bookmark_rounded,
                       title: 'Saved events and artist follows',
-                      detail: 'These currently stay on this device. Cloud account sync will use the verified account session.',
-                      status: 'Stored on this device',
-                      ready: false,
+                      detail: user == null
+                          ? 'When signed out, Saved events and artist follows stay on this device. Sign in to sync them to your EOT account.'
+                          : accountSyncing
+                              ? 'Loading Saved events and followed artists from your EOT account.'
+                              : cloudConnected
+                                  ? 'Saved events and followed artists are now stored against your verified EOT account in the shared Cloudflare database.'
+                                  : 'The account session is active, but the account data service is not responding.',
+                      status: user == null
+                          ? 'Stored on this device'
+                          : accountSyncing
+                              ? 'Syncing account'
+                              : cloudConnected
+                                  ? 'Synced to EOT cloud'
+                                  : 'Account sync unavailable',
+                      ready: cloudConnected,
                     ),
                   ),
                 ],
@@ -113,9 +148,10 @@ class ProfileScreen extends StatelessWidget {
 }
 
 class _ProfileHero extends StatelessWidget {
-  const _ProfileHero({required this.user});
+  const _ProfileHero({required this.user, required this.cloudConnected});
 
   final EotAuthUser? user;
+  final bool cloudConnected;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -174,7 +210,9 @@ class _ProfileHero extends StatelessWidget {
             Text(
               user == null
                   ? 'The shared event catalogue and public leaderboard are live. Sign in with your existing EOT account to establish a verified native session.'
-                  : 'Your existing EOT account is securely signed in. Personal profile, points, Saved events and artist-follow cloud sync are still being connected to the shared Cloudflare database.',
+                  : cloudConnected
+                  ? 'Your existing EOT account is securely signed in. Saved events, followed artists and your account profile are connected to the shared EOT cloud.'
+                  : 'Your existing EOT account is securely signed in. The app is reconnecting to the shared account data service.',
               style: const TextStyle(color: EotTheme.muted, fontSize: 12, height: 1.55),
             ),
           ],
