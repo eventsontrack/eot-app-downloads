@@ -3,6 +3,6 @@ Requested through the connected GitHub repository integration.
 Source ref: native-auth-bridge
 Platforms: macOS arm64 and Intel x86_64
 Build mode: debug
-Purpose: provide Mac-native test apps for both Apple Silicon and Intel Macs.
+Purpose: rebuild Android ABI-specific APKs after correcting Gradle output collection for split builds.
 Floot native builds: prohibited; use GitHub-hosted standard runners only.
-Request sequence: 16
+Request sequence: 17
