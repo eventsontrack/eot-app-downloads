@@ -4,7 +4,9 @@ This guide describes the publication requirements. It does not mean that install
 
 ## Android
 
-- Publish a production-signed APK for direct installation.
+- Publish a production-signed APK for direct installation, or a signed AAB through Google Play.
+- The shared Flutter native client includes a separate Android project using application ID `in.eventsontrack.app`; this source scaffold is not itself an APK/AAB.
+- Android release signing reads a private `android/key.properties` and keystore supplied locally by the owner. Without that key, release output remains unsigned; the debug certificate must never be used for a public release.
 - If the build output is an Android App Bundle (`.aab`), remember that it is not a normal direct-install APK; use the appropriate Play distribution route or generate a signed APK.
 - Verify package ID, version name/code, minimum Android version, signature, and install/upgrade behavior.
 - Test a clean install and an upgrade over the previous production version.

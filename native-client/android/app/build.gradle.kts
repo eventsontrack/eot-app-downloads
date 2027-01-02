@@ -1,6 +1,19 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+val releaseKeyPropertiesFile = rootProject.file("key.properties")
+val releaseKeyProperties = Properties()
+if (releaseKeyPropertiesFile.exists()) {
+    releaseKeyPropertiesFile.inputStream().use { releaseKeyProperties.load(it) }
+    listOf("keyAlias", "keyPassword", "storeFile", "storePassword").forEach { key ->
+        require(!releaseKeyProperties.getProperty(key).isNullOrBlank()) {
+            "Android release signing is incomplete: missing '$key' in android/key.properties"
+        }
+    }
 }
 
 android {
@@ -21,11 +34,24 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (releaseKeyPropertiesFile.exists()) {
+            create("release") {
+                keyAlias = releaseKeyProperties.getProperty("keyAlias")
+                keyPassword = releaseKeyProperties.getProperty("keyPassword")
+                storeFile = rootProject.file(releaseKeyProperties.getProperty("storeFile"))
+                storePassword = releaseKeyProperties.getProperty("storePassword")
+            }
+        }
+    }
+
     buildTypes {
         named("release") {
-            // Production signing must be supplied privately at release time.
-            // Never commit keystores or signing passwords to this repository.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without owner-supplied private signing material, release output stays unsigned.
+            // Never silently sign a public release with the debug certificate.
+            if (releaseKeyPropertiesFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 }

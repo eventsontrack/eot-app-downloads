@@ -1,12 +1,8 @@
 name: Generate official EOT native icons
 
+# Normal pushes are handled by native-client-checks.yml. This workflow is
+# manual-only to prevent two icon jobs from racing to commit the same assets.
 on:
-  push:
-    branches:
-      - native-client-preparation
-    paths:
-      - "native-client/assets/branding/eot-app-icon-256.png"
-      - "native-client/tool/generate_platform_icons.py"
   workflow_dispatch:
 
 permissions:
@@ -35,47 +31,28 @@ jobs:
       - name: Install image tooling
         run: python -m pip install --disable-pip-version-check Pillow
 
-      - name: Generate iOS, macOS and Windows icon files
-        run: python native-client/tool/generate_platform_icons.py
+      - name: Generate all official EOT native platform icons
+        run: python native-client/tooling/generate_platform_icons.py
 
-      - name: Validate generated platform icon assets
+      - name: Verify Android adaptive and legacy icons
         run: |
           python - <<'PY'
-          import json
           from pathlib import Path
           from PIL import Image
 
-          root = Path("native-client")
-          catalogues = [
-              root / "ios/Runner/Assets.xcassets/AppIcon.appiconset",
-              root / "macos/Runner/Assets.xcassets/AppIcon.appiconset",
-          ]
-          checked = 0
-          for catalogue in catalogues:
-              manifest = json.loads((catalogue / "Contents.json").read_text(encoding="utf-8"))
-              for entry in manifest.get("images", []):
-                  filename = entry.get("filename")
-                  if not filename:
-                      continue
-                  path = catalogue / filename
-                  assert path.is_file(), f"Missing icon file: {path}"
-                  with Image.open(path) as icon:
-                      assert icon.format == "PNG", f"Not PNG: {path}"
-                      assert icon.width == icon.height, f"Not square: {path}"
-                  checked += 1
-
-          with Image.open(root / "windows/runner/resources/app_icon.ico") as icon:
-              assert icon.format == "ICO"
-              assert icon.width >= 256 and icon.height >= 256
-
-          with Image.open(root / "assets/branding/eot-app-icon.png") as icon:
-              assert icon.size == (256, 256)
-
-          assert checked >= 20, f"Expected Apple icon slots, checked only {checked}"
-          print(f"Validated {checked} Apple PNG icon slots, Windows ICO and Flutter app asset.")
+          root = Path("native-client/android/app/src/main/res")
+          densities = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+          for density, size in densities.items():
+              for suffix in ("", "_round"):
+                  path = root / f"mipmap-{density}" / f"ic_launcher{suffix}.png"
+                  with Image.open(path) as image:
+                      assert image.format == "PNG" and image.size == (size, size)
+          with Image.open(root / "drawable-nodpi/eot_app_icon_foreground.png") as image:
+              assert image.mode == "RGBA" and image.size == (432, 432)
+          print("Android legacy and adaptive EOT icons verified.")
           PY
 
-      - name: Commit generated icon assets
+      - name: Commit regenerated official icon assets
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -84,12 +61,13 @@ jobs:
           git add native-client/ios/Runner/Assets.xcassets/LaunchImage.imageset
           git add native-client/macos/Runner/Assets.xcassets/AppIcon.appiconset
           git add native-client/windows/runner/resources/app_icon.ico
+          git add native-client/android/app/src/main/res/mipmap-*
+          git add native-client/android/app/src/main/res/drawable-nodpi/eot_app_icon_foreground.png
           if ! git diff --cached --quiet; then
-            git commit -m "native: add official EOT icons for all platforms [skip ci]"
+            git commit -m "native: regenerate official EOT icon assets [skip ci]"
             git push origin native-client-preparation
           else
-            echo "Icon assets already match the official EOT source."
+            echo "Official EOT icon assets already match the source artwork."
           fi
 
-# This workflow creates image assets only. It does not run flutter build,
-# Xcode, MSBuild, package installers, or consume any native build allowance.
+# Asset generation only; no Flutter/Xcode/MSBuild app build or installer packaging.
