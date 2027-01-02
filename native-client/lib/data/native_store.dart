@@ -42,8 +42,9 @@ class NativeStore {
   Future<Database> _database() => _databaseFuture ??= _openDatabase();
 
   Future<Database> _openDatabase() async {
-    final directory = await getApplicationSupportDirectory();
-    final path = _providedPath ?? p.join(directory.path, 'EOT', 'eot-native-cache.sqlite');
+    final providedPath = _providedPath;
+    final path = providedPath ??
+        p.join((await getApplicationSupportDirectory()).path, 'EOT', 'eot-native-cache.sqlite');
     await Directory(p.dirname(path)).create(recursive: true);
     final factory = _providedFactory ?? databaseFactory;
     final db = await factory.openDatabase(

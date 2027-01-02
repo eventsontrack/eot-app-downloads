@@ -4,7 +4,7 @@ publish_to: "none"
 version: 0.1.0+1
 
 environment:
-  sdk: ">=3.4.0 <4.0.0"
+  sdk: ">=3.13.0 <4.0.0"
 
 dependencies:
   flutter:
@@ -13,6 +13,7 @@ dependencies:
   web_socket_channel: ^3.0.1
   shared_preferences: ^2.3.2
   sqflite_ffi: ^1.0.0
+  sqflite_common: ^2.5.19
   path_provider: ^2.1.7
   path: ^1.9.1
   url_launcher: ^6.3.1
