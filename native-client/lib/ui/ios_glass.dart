@@ -209,6 +209,7 @@ class EotGlassBottomNavigation extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 2),
                   child: Container(
                     key: const ValueKey('eot-glass-selected-indicator'),
+                    constraints: const BoxConstraints.expand(),
                     decoration: _selectedGlassCapsule(),
                   ),
                 ),
@@ -365,6 +366,7 @@ class EotGlassNavigationRail extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 3),
                     child: Container(
                       key: const ValueKey('eot-glass-rail-selected-indicator'),
+                      constraints: const BoxConstraints.expand(),
                       decoration: _selectedGlassCapsule(),
                     ),
                   ),
