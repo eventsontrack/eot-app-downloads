@@ -57,7 +57,20 @@ jobs:
       - name: Check out selected Flutter source ref
         uses: actions/checkout@v4
         with:
-          ref: ${{ (inputs.source_ref || 'native-client-preparation') }}
+          ref: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[source:native-auth-bridge]') && 'native-auth-bridge' || (inputs.source_ref || 'native-client-preparation') }}
+
+      - name: Check native account Worker JavaScript syntax
+        if: github.event_name == 'workflow_dispatch' && inputs.source_ref == 'native-auth-bridge' || github.event_name == 'push' && contains(github.event.head_commit.message, '[source:native-auth-bridge]')
+        run: node --check cloudflare/eot-native-account-api/worker.js
+
+      - name: Verify deployed EOT account API health and anonymous protection
+        if: github.event_name == 'workflow_dispatch' && inputs.source_ref == 'native-auth-bridge' || github.event_name == 'push' && contains(github.event.head_commit.message, '[source:native-auth-bridge]')
+        run: |
+          set -euo pipefail
+          BASE="https://eot-native-account-api.eventsontrack-team.workers.dev"
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$BASE/health"
+          STATUS="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$BASE/api/account/me")"
+          test "$STATUS" = "401"
 
       - name: Set up Flutter stable
         uses: subosito/flutter-action@v2
@@ -77,7 +90,7 @@ jobs:
   android:
     name: Android APK / AAB
     needs: preflight
-    if: (github.event_name == 'workflow_dispatch' && ((inputs.platform || 'all') == 'all' || (inputs.platform || 'all') == 'android')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[platform:android]'))
+    if: (github.event_name == 'workflow_dispatch' && ((inputs.platform || 'all') == 'all' || (inputs.platform || 'all') == 'android')) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[platform:android]') || contains(github.event.head_commit.message, '[platform:all]')))
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -86,7 +99,7 @@ jobs:
       - name: Check out selected Flutter source ref
         uses: actions/checkout@v4
         with:
-          ref: ${{ (inputs.source_ref || 'native-client-preparation') }}
+          ref: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[source:native-auth-bridge]') && 'native-auth-bridge' || (inputs.source_ref || 'native-client-preparation') }}
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -185,7 +198,7 @@ jobs:
           {
             echo "product=Events On Track"
             echo "platform=Android"
-            echo "source_ref=${{ (inputs.source_ref || 'native-client-preparation') }}"
+            echo "source_ref=${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[source:native-auth-bridge]') && 'native-auth-bridge' || (inputs.source_ref || 'native-client-preparation') }}"
             echo "source_commit=$SOURCE_COMMIT"
             echo "build_mode=${{ (inputs.build_mode || 'debug') }}"
             echo "build_number=${{ github.run_number }}"
@@ -205,7 +218,7 @@ jobs:
 
   ios:
     name: iOS device app (unsigned)
-    if: (github.event_name == 'workflow_dispatch' && ((inputs.platform || 'all') == 'all' || (inputs.platform || 'all') == 'ios')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[platform:ios]'))
+    if: (github.event_name == 'workflow_dispatch' && ((inputs.platform || 'all') == 'all' || (inputs.platform || 'all') == 'ios')) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[platform:ios]') || contains(github.event.head_commit.message, '[platform:all]')))
     runs-on: macos-latest
     needs: preflight
     defaults:
@@ -215,7 +228,7 @@ jobs:
       - name: Check out selected Flutter source ref
         uses: actions/checkout@v4
         with:
-          ref: ${{ (inputs.source_ref || 'native-client-preparation') }}
+          ref: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[source:native-auth-bridge]') && 'native-auth-bridge' || (inputs.source_ref || 'native-client-preparation') }}
 
       - name: Set up Flutter stable
         uses: subosito/flutter-action@v2
@@ -244,7 +257,7 @@ jobs:
           {
             echo "product=Events On Track"
             echo "platform=iOS"
-            echo "source_ref=${{ (inputs.source_ref || 'native-client-preparation') }}"
+            echo "source_ref=${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[source:native-auth-bridge]') && 'native-auth-bridge' || (inputs.source_ref || 'native-client-preparation') }}"
             echo "source_commit=$SOURCE_COMMIT"
             echo "build_mode=${{ (inputs.build_mode || 'debug') }}"
             echo "build_number=${{ github.run_number }}"
@@ -264,7 +277,7 @@ jobs:
 
   macos:
     name: macOS app and DMG (not Developer ID signed)
-    if: (github.event_name == 'workflow_dispatch' && ((inputs.platform || 'all') == 'all' || (inputs.platform || 'all') == 'macos')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[platform:macos]'))
+    if: (github.event_name == 'workflow_dispatch' && ((inputs.platform || 'all') == 'all' || (inputs.platform || 'all') == 'macos')) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[platform:macos]') || contains(github.event.head_commit.message, '[platform:all]')))
     runs-on: macos-latest
     needs: preflight
     defaults:
@@ -274,7 +287,7 @@ jobs:
       - name: Check out selected Flutter source ref
         uses: actions/checkout@v4
         with:
-          ref: ${{ (inputs.source_ref || 'native-client-preparation') }}
+          ref: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[source:native-auth-bridge]') && 'native-auth-bridge' || (inputs.source_ref || 'native-client-preparation') }}
 
       - name: Set up Flutter stable
         uses: subosito/flutter-action@v2
@@ -306,7 +319,7 @@ jobs:
           {
             echo "product=Events On Track"
             echo "platform=macOS"
-            echo "source_ref=${{ (inputs.source_ref || 'native-client-preparation') }}"
+            echo "source_ref=${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[source:native-auth-bridge]') && 'native-auth-bridge' || (inputs.source_ref || 'native-client-preparation') }}"
             echo "source_commit=$SOURCE_COMMIT"
             echo "build_mode=${{ (inputs.build_mode || 'debug') }}"
             echo "build_number=${{ github.run_number }}"
@@ -326,7 +339,7 @@ jobs:
 
   windows:
     name: Windows x64 application installer and bundle
-    if: (github.event_name == 'workflow_dispatch' && ((inputs.platform || 'all') == 'all' || (inputs.platform || 'all') == 'windows')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[platform:windows]'))
+    if: (github.event_name == 'workflow_dispatch' && ((inputs.platform || 'all') == 'all' || (inputs.platform || 'all') == 'windows')) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[platform:windows]') || contains(github.event.head_commit.message, '[platform:all]')))
     runs-on: windows-latest
     needs: preflight
     defaults:
@@ -336,7 +349,7 @@ jobs:
       - name: Check out selected Flutter source ref
         uses: actions/checkout@v4
         with:
-          ref: ${{ (inputs.source_ref || 'native-client-preparation') }}
+          ref: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[source:native-auth-bridge]') && 'native-auth-bridge' || (inputs.source_ref || 'native-client-preparation') }}
 
       - name: Set up Flutter stable
         uses: subosito/flutter-action@v2
@@ -386,7 +399,7 @@ jobs:
           @(
             "product=Events On Track"
             "platform=Windows x64"
-            "source_ref=${{ (inputs.source_ref || 'native-client-preparation') }}"
+            "source_ref=${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[source:native-auth-bridge]') && 'native-auth-bridge' || (inputs.source_ref || 'native-client-preparation') }}"
             "source_commit=$sourceCommit"
             "build_mode=${{ (inputs.build_mode || 'debug') }}"
             "build_number=$env:GITHUB_RUN_NUMBER"
