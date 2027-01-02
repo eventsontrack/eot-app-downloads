@@ -45,7 +45,7 @@ permissions:
 
 concurrency:
   group: eot-native-source-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   analyze-and-test:
