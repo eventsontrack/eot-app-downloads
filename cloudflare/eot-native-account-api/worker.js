@@ -32,7 +32,6 @@ class HttpError extends Error {
 
 const now = () => new Date().toISOString();
 const cleanText = (v, max = 200) => String(v ?? "").trim().slice(0, max);
-const validId = (v) => /^[A-Za-z0-9._:-]{2,128}$/.test(String(v ?? ""));
 const boolInt = (v) => v === true ? 1 : 0;
 const parseJson = (value, fallback) => {
   try {
@@ -74,7 +73,7 @@ async function authenticate(request) {
 
   let response;
   try {
-    response = await fetch(FLOAT_SESSION_URL, {
+    response = await fetch(FLOOT_SESSION_URL, {
       method: "GET",
       headers: { Cookie: SESSION_COOKIE + "=" + encodeURIComponent(token) },
       redirect: "manual",
@@ -114,7 +113,7 @@ async function authenticate(request) {
   };
 }
 
-const FLOAT_SESSION_URL = FLOOT_AUTH_ORIGIN + "/_api/auth/session";
+const FLOOT_SESSION_URL = FLOOT_AUTH_ORIGIN + "/_api/auth/session";
 
 function defaultProfile(accountId, user) {
   return {
@@ -362,7 +361,7 @@ async function getAccountSnapshot(env, account) {
   const [profile, settings, saved, followed, points] = await Promise.all([
     getProfile(env, account.accountId, account.user),
     getAchievementSettings(env, account.accountId),
-    env.DB.prepare("SELECT event_id,created_at FROM user_saved_events WHERE account_id=? ORDER BY created_at DESC")
+    env.DB.prepare("SELECT e.* FROM user_saved_events s JOIN events e ON e.id=s.event_id WHERE s.account_id=? ORDER BY s.created_at DESC")
       .bind(account.accountId).all(),
     env.DB.prepare("SELECT artist_id,created_at FROM user_artist_follows WHERE account_id=? ORDER BY created_at DESC")
       .bind(account.accountId).all(),
