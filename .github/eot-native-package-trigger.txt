@@ -1,8 +1,8 @@
 EOT Flutter package request
 Requested through the connected GitHub repository integration.
 Source ref: native-auth-bridge
-Platforms: all (Android, iOS, macOS and Windows)
+Platforms: android only (universal + arm64-v8a, armeabi-v7a and x86_64 split APKs)
 Build mode: debug
-Purpose: validate and rebuild all four native clients after correcting cookie-name interpolation in the profile session-renewal matcher.
+Purpose: troubleshoot Android device install/library errors using smaller per-ABI packages alongside the universal APK.
 Floot native builds: prohibited; use GitHub-hosted standard runners only.
-Request sequence: 14
+Request sequence: 15
