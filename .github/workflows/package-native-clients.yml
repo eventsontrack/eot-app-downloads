@@ -390,7 +390,7 @@ jobs:
         run: |
           set -euo pipefail
           SOURCE_COMMIT="$(git rev-parse HEAD)"
-          VERSION="$(sed -n 's/^version: *\\([^+]*\\).*/\\1/p' pubspec.yaml | tr -d '"' | tr -d "'")"
+          VERSION="$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml | tr -d '"' | tr -d "'")"
           APP="build/macos/Build/Products/Debug/Events On Track.app"
           test -d "$APP"
           OUT="$RUNNER_TEMP/eot-packages"
