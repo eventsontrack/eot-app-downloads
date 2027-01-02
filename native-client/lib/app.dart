@@ -12,7 +12,6 @@ import 'screens/profile_screen.dart';
 import 'screens/saved_screen.dart';
 import 'screens/updates_screen.dart';
 import 'ui/ios_glass.dart';
-import 'ui/motion.dart';
 import 'ui/theme.dart';
 
 class EotApp extends StatelessWidget {
