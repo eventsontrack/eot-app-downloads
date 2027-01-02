@@ -157,19 +157,20 @@ jobs:
         run: |
           set -euo pipefail
           (cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon --stacktrace)
-          APK_DIR="../build/app/outputs/flutter-apk"
-          mkdir -p "$APK_DIR"
-          shopt -s nullglob
-          APK_FILES=("$APK_DIR"/*.apk)
-          if [[ ${#APK_FILES[@]} -eq 0 ]]; then
+          OUTPUT_ROOT="../build/app/outputs"
+          DEST_DIR="build/app/outputs/flutter-apk"
+          mkdir -p "$DEST_DIR"
+          mapfile -t SOURCE_APKS < <(find "$OUTPUT_ROOT" -type f -name '*.apk' -print | sort)
+          if [[ ${#SOURCE_APKS[@]} -eq 0 ]]; then
             echo "Gradle completed but no debug APK was produced. Actual APK outputs:" >&2
             find ../build -type f -name '*.apk' -print 2>/dev/null || true
             exit 1
           fi
-          printf 'Produced APKs:\n'
-          for apk in "${APK_FILES[@]}"; do
-            ls -lh "$apk"
+          for apk in "${SOURCE_APKS[@]}"; do
+            cp "$apk" "$DEST_DIR/$(basename "$apk")"
           done
+          printf 'Produced APKs:\\n'
+          find "$DEST_DIR" -maxdepth 1 -type f -name '*.apk' -exec ls -lh {} \\;
 
       - name: Build signed release APK and Play-ready AAB with Gradle CLI
         if: (inputs.build_mode || 'debug') == 'release'
