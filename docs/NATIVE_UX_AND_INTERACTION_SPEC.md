@@ -1,6 +1,6 @@
 # EOT Native App — UI, Animation and Interaction Specification
 
-This specification is for the standalone EOT file apps for iOS, macOS and Windows. It is not a request to wrap the current website. Implement with native-rendered Flutter widgets and platform-adaptive controls; do not use WebView, WKWebView, WebView2, an embedded browser, or HTML/CSS as the app's screen layer.
+This specification is for the standalone EOT native apps for Android, iOS, macOS and Windows. It is not a request to wrap the current website. Implement with native-rendered Flutter widgets and platform-adaptive controls; do not use WebView, WKWebView, WebView2, an embedded browser, or HTML/CSS as the app's screen layer.
 
 ## Visual direction
 
