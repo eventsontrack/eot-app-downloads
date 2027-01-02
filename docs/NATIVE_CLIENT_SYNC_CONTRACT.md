@@ -4,7 +4,7 @@ Status: implementation contract for the standalone iOS, macOS and Windows client
 
 ## Non-negotiable client architecture
 
-- Build one shared **Flutter/Dart native client** for iOS, macOS and Windows.
+- Build one shared **Flutter/Dart native-rendered client** for Android, iOS, macOS and Windows.
 - Render the app with Flutter's native UI renderer. Do not load the EOT website in a WebView, WKWebView, WebView2, or browser wrapper.
 - The Cloudflare EOT Worker and its existing D1 database remain the single authoritative source of EOT data.
 - The installed app may maintain a local cache for speed/offline reading, but that cache is never a separate source of truth. Do not seed production records into the installer.
@@ -97,6 +97,16 @@ A read-only public archive-history endpoint is now available:
 - Each event is normalized through the same `safeEvent` mapper as the active feed, preserving event ID, dates, artists, tags/tour metadata, poster and ticket fields.
 - Native clients display archived records in Past Events, paginate using `nextOffset`, and keep them separate from the upcoming catalogue. They must never mark an event archived using the device clock.
 - This route is read-only; only the scheduled Worker archive routine or an authorized admin operation changes event status.
+
+## Android, offline durability and background sync
+
+Android is part of the same four-platform Flutter client and uses the same app ID, API models, cache contract, tour grouping and archive behaviour. Its launcher assets must be generated from the supplied official EOT emblem for both legacy density buckets and Android adaptive icons. Its network permission is limited to internet access; do not request notification or location permissions until the relevant native feature is implemented and explained to the user.
+
+The current app uses the Worker WebSocket for live invalidation, a 45-second foreground fallback, and reconciliation on app resume. This is the authoritative live-sync path. For a later hardening phase, add a server-side catalogue revision/cursor and incremental sync endpoint so clients can fetch only changed event/artist/announcement records instead of repeatedly downloading the full catalogue. Include tombstones for deleted/unpublished records so local caches can remove stale items safely.
+
+Move structured event and archive snapshots from shared_preferences to a local SQLite store before large-scale deployment; keep shared_preferences for small UI preferences only. Add an idempotent pending-write outbox for authenticated user actions (Saved events, follows and profile edits), with retry, server acknowledgement, conflict policy and per-account isolation. Use Android WorkManager, iOS background refresh and the appropriate desktop scheduling mechanism only as a best-effort supplement; WebSocket + foreground refresh must remain the primary live path.
+
+For native push notifications, use FCM for Android and the corresponding APNs setup for iOS, with account/device registration and user opt-in. The existing Worker web-push endpoint is not itself proof that native push works.
 
 ## Accounts, profiles, points and achievements — security gate
 
