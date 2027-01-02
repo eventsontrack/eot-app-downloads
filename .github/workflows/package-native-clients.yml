@@ -245,6 +245,42 @@ jobs:
           echo "Android outputs:"
           ls -lh "$OUT"
 
+      - name: Build dedicated 32-bit ARMv7 debug APK
+        if: (inputs.build_mode || 'debug') == 'debug'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Keep the already-staged universal APK untouched; this second build
+          # creates a lean ARMv7 package for 32-bit Android/Go devices.
+          rm -f build/app/outputs/flutter-apk/*.apk
+          flutter build apk --debug --target-platform android-arm --build-number "${{ github.run_number }}"
+          ARM_APK=""
+          while IFS= read -r candidate; do
+            if python3 - "$candidate" <<'PY'
+          import sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              names = set(apk.namelist())
+          sys.exit(0 if "lib/armeabi-v7a/libflutter.so" in names
+                   and "lib/armeabi-v7a/libsqlite3.so" in names
+                   and "lib/arm64-v8a/libflutter.so" not in names
+                   and "lib/x86_64/libflutter.so" not in names else 1)
+          PY
+            then
+              ARM_APK="$candidate"
+              break
+            fi
+          done < <(find build/app/outputs -type f -name '*.apk' -print | sort)
+          if [[ -z "$ARM_APK" ]]; then
+            echo "Flutter did not produce an ARMv7-only APK with the expected Flutter and SQLite libraries." >&2
+            find build/app/outputs -type f -name '*.apk' -print -exec ls -lh {} \; >&2 || true
+            exit 1
+          fi
+          VERSION="$(sed -n 's/^version: *\\([^+]*\\).*/\\1/p' pubspec.yaml | tr -d '"' | tr -d "'")"
+          OUT="$RUNNER_TEMP/eot-packages"
+          cp "$ARM_APK" "$OUT/EOT-Android-$VERSION-armv7-debug.apk"
+          (cd "$OUT" && sha256sum *.apk build-info.txt > SHA256SUMS.txt)
+          ls -lh "$OUT"
+
       - name: Install and launch APK on an Android API 35 emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -255,9 +291,358 @@ jobs:
           disable-animations: true
           script: |
             set -euo pipefail
-            APK="$(find build/app/outputs/flutter-apk -maxdepth 1 -type f -name '*.apk' -print | sort | head -n 1)"
+            APK=""
+            for candidate in "$RUNNER_TEMP"/eot-packages/*.apk; do
+              if unzip -Z1 "$candidate" | grep -q '^lib/x86_64/libflutter.so
+            echo "Installing $APK"
+            adb install -r "$APK"
+            adb shell monkey -p in.eventsontrack.app 1
+            sleep 12
+            if ! adb shell pidof in.eventsontrack.app >/dev/null; then
+              echo "EOT package installed but its Android process did not stay alive." >&2
+              adb logcat -d -t 1200 -s AndroidRuntime linker DEBUG >&2 || true
+              exit 1
+            fi
+            adb shell am force-stop in.eventsontrack.app
+            echo "Android APK install and launch smoke test passed."
+
+      - name: Upload Android packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: EOT-Android-${{ (inputs.build_mode || 'debug') }}-${{ github.run_number }}
+          path: ${{ runner.temp }}/eot-packages/*
+          if-no-files-found: error
+          retention-days: 7
+
+  ios:
+    name: iOS device app (unsigned)
+    if: (github.event_name == 'workflow_dispatch' && ((inputs.platform || 'all') == 'all' || (inputs.platform || 'all') == 'ios')) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[platform:ios]') || contains(github.event.head_commit.message, '[platform:all]')))
+    runs-on: macos-latest
+    needs: preflight
+    defaults:
+      run:
+        working-directory: native-client
+    steps:
+      - name: Check out selected Flutter source ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[source:native-auth-bridge]') && 'native-auth-bridge' || (inputs.source_ref || 'native-client-preparation') }}
+
+      - name: Set up Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Build iOS device app without Apple distribution signing
+        run: |
+          flutter build ios --${{ (inputs.build_mode || 'debug') }} --no-codesign --build-number "${{ github.run_number }}"
+
+      - name: Package unsigned iOS app bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE_COMMIT="$(git rev-parse HEAD)"
+          VERSION="$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml | tr -d '"' | tr -d "'")"
+          APP="build/ios/iphoneos/Runner.app"
+          test -d "$APP"
+          OUT="$RUNNER_TEMP/eot-packages"
+          mkdir -p "$OUT"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "$OUT/EOT-iOS-$VERSION-unsigned-app.zip"
+          {
+            echo "product=Events On Track"
+            echo "platform=iOS"
+            echo "source_ref=${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[source:native-auth-bridge]') && 'native-auth-bridge' || (inputs.source_ref || 'native-client-preparation') }}"
+            echo "source_commit=$SOURCE_COMMIT"
+            echo "build_mode=${{ (inputs.build_mode || 'debug') }}"
+            echo "build_number=${{ github.run_number }}"
+            echo "version=$VERSION"
+            echo "signing=none; requires Xcode Personal Team or Apple Developer Program signing"
+          } > "$OUT/build-info.txt"
+          (cd "$OUT" && shasum -a 256 * > SHA256SUMS.txt)
+          ls -lh "$OUT"
+
+      - name: Upload iOS app bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: EOT-iOS-unsigned-${{ (inputs.build_mode || 'debug') }}-${{ github.run_number }}
+          path: ${{ runner.temp }}/eot-packages/*
+          if-no-files-found: error
+          retention-days: 7
+
+  macos:
+    name: macOS app and DMG (not Developer ID signed)
+    if: (github.event_name == 'workflow_dispatch' && ((inputs.platform || 'all') == 'all' || (inputs.platform || 'all') == 'macos')) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[platform:macos]') || contains(github.event.head_commit.message, '[platform:all]')))
+    runs-on: macos-latest
+    needs: preflight
+    defaults:
+      run:
+        working-directory: native-client
+    steps:
+      - name: Check out selected Flutter source ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[source:native-auth-bridge]') && 'native-auth-bridge' || (inputs.source_ref || 'native-client-preparation') }}
+
+      - name: Set up Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Build macOS application
+        run: flutter build macos --${{ (inputs.build_mode || 'debug') }} --build-number "${{ github.run_number }}"
+
+      - name: Package macOS app and DMG
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE_COMMIT="$(git rev-parse HEAD)"
+          VERSION="$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml | tr -d '"' | tr -d "'")"
+          CONFIG="$(if [[ "${{ (inputs.build_mode || 'debug') }}" == "debug" ]]; then echo Debug; else echo Release; fi)"
+          APP="$(find "build/macos/Build/Products/$CONFIG" -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$APP" && test -d "$APP"
+          OUT="$RUNNER_TEMP/eot-packages"
+          mkdir -p "$OUT"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "$OUT/EOT-macOS-$VERSION-no-DeveloperID-app.zip"
+          if [[ "${{ (inputs.build_mode || 'debug') }}" == "release" ]]; then
+            hdiutil create -volname "Events On Track" -srcfolder "$APP" -ov -format UDZO "$OUT/EOT-macOS-$VERSION-no-DeveloperID.dmg"
+          fi
+          {
+            echo "product=Events On Track"
+            echo "platform=macOS"
+            echo "source_ref=${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[source:native-auth-bridge]') && 'native-auth-bridge' || (inputs.source_ref || 'native-client-preparation') }}"
+            echo "source_commit=$SOURCE_COMMIT"
+            echo "build_mode=${{ (inputs.build_mode || 'debug') }}"
+            echo "build_number=${{ github.run_number }}"
+            echo "version=$VERSION"
+            echo "distribution_signing=not Developer ID signed or notarized"
+          } > "$OUT/build-info.txt"
+          (cd "$OUT" && shasum -a 256 * > SHA256SUMS.txt)
+          ls -lh "$OUT"
+
+      - name: Upload macOS app packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: EOT-macOS-no-DeveloperID-${{ (inputs.build_mode || 'debug') }}-${{ github.run_number }}
+          path: ${{ runner.temp }}/eot-packages/*
+          if-no-files-found: error
+          retention-days: 7
+
+  macos-intel:
+    name: macOS Intel x64 app (not Developer ID signed)
+    if: (github.event_name == 'workflow_dispatch' && ((inputs.platform || 'all') == 'all' || (inputs.platform || 'all') == 'macos') && (inputs.build_mode || 'debug') == 'debug') || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[platform:macos]') || contains(github.event.head_commit.message, '[platform:all]')))
+    runs-on: macos-26-intel
+    needs: preflight
+    defaults:
+      run:
+        working-directory: native-client
+    steps:
+      - name: Check out selected Flutter source ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[source:native-auth-bridge]') && 'native-auth-bridge' || (inputs.source_ref || 'native-client-preparation') }}
+
+      - name: Set up Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Build macOS Intel application
+        run: flutter build macos --debug --build-number "${{ github.run_number }}"
+
+      - name: Package macOS Intel app
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE_COMMIT="$(git rev-parse HEAD)"
+          VERSION="$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml | tr -d '"' | tr -d "'")"
+          APP="build/macos/Build/Products/Debug/Events On Track.app"
+          test -d "$APP"
+          OUT="$RUNNER_TEMP/eot-packages"
+          mkdir -p "$OUT"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "$OUT/EOT-macOS-$VERSION-Intel-x86_64-no-DeveloperID-app.zip"
+          {
+            echo "product=Events On Track"
+            echo "platform=macOS"
+            echo "architecture=x86_64"
+            echo "source_ref=native-auth-bridge"
+            echo "source_commit=$SOURCE_COMMIT"
+            echo "build_mode=debug"
+            echo "build_number=${{ github.run_number }}"
+            echo "version=$VERSION"
+            echo "distribution_signing=not Developer ID signed or notarized"
+          } > "$OUT/build-info.txt"
+          (cd "$OUT" && shasum -a 256 * > SHA256SUMS.txt)
+          ls -lh "$OUT"
+
+      - name: Upload macOS Intel app package
+        uses: actions/upload-artifact@v4
+        with:
+          name: EOT-macOS-Intel-x86_64-debug-${{ github.run_number }}
+          path: ${{ runner.temp }}/eot-packages/*
+          if-no-files-found: error
+          retention-days: 7
+
+  windows:
+    name: Windows x64 application installer and bundle
+    if: (github.event_name == 'workflow_dispatch' && ((inputs.platform || 'all') == 'all' || (inputs.platform || 'all') == 'windows')) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[platform:windows]') || contains(github.event.head_commit.message, '[platform:all]')))
+    runs-on: windows-latest
+    needs: preflight
+    defaults:
+      run:
+        working-directory: native-client
+    steps:
+      - name: Check out selected Flutter source ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[source:native-auth-bridge]') && 'native-auth-bridge' || (inputs.source_ref || 'native-client-preparation') }}
+
+      - name: Set up Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Build Windows application
+        run: flutter build windows --${{ (inputs.build_mode || 'debug') }} --build-number "${{ github.run_number }}"
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+
+      - name: Package Windows x64 ZIP and per-user setup installer
+        shell: pwsh
+        run: |
+          $sourceCommit = (git rev-parse HEAD).Trim()
+          $versionLine = Select-String -Path pubspec.yaml -Pattern '^version:'
+          $version = ($versionLine.Line -split ':', 2)[1].Trim().Trim('"').Split('+')[0]
+          $config = if ('${{ (inputs.build_mode || 'debug') }}' -eq 'debug') { 'Debug' } else { 'Release' }
+          $bundle = Join-Path $PWD "build/windows/x64/runner/$config"
+          if (-not (Test-Path (Join-Path $bundle 'EventsOnTrack.exe'))) {
+            throw "Expected EventsOnTrack.exe was not found in $bundle"
+          }
+          $out = Join-Path $env:RUNNER_TEMP 'eot-packages'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          $zip = Join-Path $out "EOT-Windows-x64-$version-${{ (inputs.build_mode || 'debug') }}.zip"
+          Compress-Archive -Path (Join-Path $bundle '*') -DestinationPath $zip -CompressionLevel Optimal
+
+          $env:EOT_VERSION = $version
+          $env:EOT_WINDOWS_BUNDLE = $bundle
+          $env:EOT_PACKAGE_OUTPUT = $out
+          $env:EOT_WINDOWS_SETUP_NAME = "EOT-Windows-x64-$version-setup"
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) {
+            throw "Inno Setup compiler was not found at $iscc"
+          }
+          & $iscc "packaging/windows/eot-installer.iss"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup failed with exit code $LASTEXITCODE"
+          }
+
+          @(
+            "product=Events On Track"
+            "platform=Windows x64"
+            "source_ref=${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[source:native-auth-bridge]') && 'native-auth-bridge' || (inputs.source_ref || 'native-client-preparation') }}"
+            "source_commit=$sourceCommit"
+            "build_mode=${{ (inputs.build_mode || 'debug') }}"
+            "build_number=$env:GITHUB_RUN_NUMBER"
+            "version=$version"
+            "signing=unsigned; SmartScreen may warn"
+          ) | Set-Content -Encoding utf8 (Join-Path $out 'build-info.txt')
+
+          $hashLines = @()
+          Get-ChildItem $out -File | Where-Object { $_.Name -notin @('build-info.txt', 'SHA256SUMS.txt') } | ForEach-Object {
+            $hash = (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLowerInvariant()
+            $hashLines += "$hash  $($_.Name)"
+          }
+          if ($hashLines.Count -eq 0) { throw "No Windows package files were created" }
+          $hashLines | Set-Content -Encoding ascii (Join-Path $out 'SHA256SUMS.txt')
+          Get-ChildItem $out | Format-Table Name,Length
+
+      - name: Build Microsoft Store MSIX (only when Partner Center identity is supplied)
+        if: github.event_name == 'workflow_dispatch' && (inputs.msix_identity_name != '' || inputs.msix_publisher != '' || inputs.msix_publisher_display_name != '')
+        shell: pwsh
+        env:
+          EOT_MSIX_IDENTITY: ${{ inputs.msix_identity_name }}
+          EOT_MSIX_PUBLISHER: ${{ inputs.msix_publisher }}
+          EOT_MSIX_PUBLISHER_DISPLAY: ${{ inputs.msix_publisher_display_name }}
+        run: |
+          $required = @('EOT_MSIX_IDENTITY', 'EOT_MSIX_PUBLISHER', 'EOT_MSIX_PUBLISHER_DISPLAY')
+          foreach ($name in $required) {
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
+              throw "Missing Partner Center value: $name. Supply all three exact Product Identity fields, or leave all three blank to skip MSIX."
+            }
+          }
+
+          $out = Join-Path $env:RUNNER_TEMP 'eot-packages'
+          $msixVersion = "0.1.0.${{ github.run_number }}"
+          $args = @(
+            'run', 'msix:create',
+            '--store',
+            '--identity-name', $env:EOT_MSIX_IDENTITY,
+            '--publisher', $env:EOT_MSIX_PUBLISHER,
+            '--publisher-display-name', $env:EOT_MSIX_PUBLISHER_DISPLAY,
+            '--version', $msixVersion,
+            '--output-path', $out,
+            '--output-name', "EOT-Windows-x64-$msixVersion-Store",
+            '--display-name', 'Events On Track',
+            '--logo-path', 'assets/branding/eot-app-icon.png',
+            '--capabilities', 'internetClient',
+            '--architecture', 'x64',
+            '--build-windows', 'false',
+            '--sign-msix', 'false',
+            '--install-certificate', 'false'
+          )
+          if ('${{ inputs.build_mode || 'debug' }}' -eq 'debug') {
+            $args += '--debug'
+          } else {
+            $args += '--release'
+          }
+
+          & dart @args
+          if ($LASTEXITCODE -ne 0) {
+            throw "MSIX packaging failed with exit code $LASTEXITCODE"
+          }
+
+          $msix = Get-ChildItem $out -Filter '*.msix' -File | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if ($null -eq $msix) { throw "MSIX tool completed but did not create a .msix file." }
+          $msix | Format-List FullName,Length
+
+          $hashLines = @()
+          Get-ChildItem $out -File | Where-Object { $_.Name -notin @('build-info.txt', 'SHA256SUMS.txt') } | ForEach-Object {
+            $hash = (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLowerInvariant()
+            $hashLines += "$hash  $($_.Name)"
+          }
+          $hashLines | Set-Content -Encoding ascii (Join-Path $out 'SHA256SUMS.txt')
+
+      - name: Upload Windows x64 package
+        uses: actions/upload-artifact@v4
+        with:
+          name: EOT-Windows-x64-${{ (inputs.build_mode || 'debug') }}-${{ github.run_number }}
+          path: ${{ runner.temp }}/eot-packages/*
+          if-no-files-found: error
+          retention-days: 7
+; then
+                APK="$candidate"
+                break
+              fi
+            done
             if [[ -z "$APK" || ! -s "$APK" ]]; then
-              echo "No installable debug APK was found for the emulator smoke test." >&2
+              echo "No universal x86_64-capable APK was found for the emulator smoke test." >&2
               exit 1
             fi
             echo "Installing $APK"
