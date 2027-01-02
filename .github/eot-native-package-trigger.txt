@@ -5,4 +5,4 @@ Platforms: Android only — universal plus dedicated 32-bit ARMv7 build
 Build mode: debug
 Purpose: build and emulator-smoke-test a dedicated armeabi-v7a APK for 32-bit Android Go devices, addressing the reported missing native-library install/runtime error.
 Floot native builds: prohibited; use GitHub-hosted standard runners only.
-Request sequence: 15
+Request sequence: 17
