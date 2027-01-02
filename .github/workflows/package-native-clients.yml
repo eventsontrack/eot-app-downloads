@@ -147,6 +147,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          SOURCE_COMMIT="$(git rev-parse HEAD)"
           VERSION="$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml | tr -d '"' | tr -d "'")"
           OUT="$RUNNER_TEMP/eot-packages"
           mkdir -p "$OUT"
@@ -160,7 +161,7 @@ jobs:
             echo "product=Events On Track"
             echo "platform=Android"
             echo "source_ref=${{ inputs.source_ref }}"
-            echo "source_commit=$GITHUB_SHA"
+            echo "source_commit=$SOURCE_COMMIT"
             echo "build_mode=${{ inputs.build_mode }}"
             echo "build_number=${{ github.run_number }}"
             echo "version=$VERSION"
@@ -208,6 +209,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          SOURCE_COMMIT="$(git rev-parse HEAD)"
           VERSION="$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml | tr -d '"' | tr -d "'")"
           APP="build/ios/iphoneos/Runner.app"
           test -d "$APP"
@@ -218,7 +220,7 @@ jobs:
             echo "product=Events On Track"
             echo "platform=iOS"
             echo "source_ref=${{ inputs.source_ref }}"
-            echo "source_commit=$GITHUB_SHA"
+            echo "source_commit=$SOURCE_COMMIT"
             echo "build_mode=${{ inputs.build_mode }}"
             echo "build_number=${{ github.run_number }}"
             echo "version=$VERSION"
@@ -265,6 +267,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          SOURCE_COMMIT="$(git rev-parse HEAD)"
           VERSION="$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml | tr -d '"' | tr -d "'")"
           CONFIG="$(if [[ "${{ inputs.build_mode }}" == "debug" ]]; then echo Debug; else echo Release; fi)"
           APP="$(find "build/macos/Build/Products/$CONFIG" -maxdepth 1 -name '*.app' -print -quit)"
@@ -279,7 +282,7 @@ jobs:
             echo "product=Events On Track"
             echo "platform=macOS"
             echo "source_ref=${{ inputs.source_ref }}"
-            echo "source_commit=$GITHUB_SHA"
+            echo "source_commit=$SOURCE_COMMIT"
             echo "build_mode=${{ inputs.build_mode }}"
             echo "build_number=${{ github.run_number }}"
             echo "version=$VERSION"
@@ -329,6 +332,7 @@ jobs:
       - name: Package Windows x64 ZIP and per-user setup installer
         shell: pwsh
         run: |
+          $sourceCommit = (git rev-parse HEAD).Trim()
           $versionLine = Select-String -Path pubspec.yaml -Pattern '^version:'
           $version = ($versionLine.Line -split ':', 2)[1].Trim().Trim('"').Split('+')[0]
           $config = if ('${{ inputs.build_mode }}' -eq 'debug') { 'Debug' } else { 'Release' }
@@ -358,7 +362,7 @@ jobs:
             "product=Events On Track"
             "platform=Windows x64"
             "source_ref=${{ inputs.source_ref }}"
-            "source_commit=$env:GITHUB_SHA"
+            "source_commit=$sourceCommit"
             "build_mode=${{ inputs.build_mode }}"
             "build_number=$env:GITHUB_RUN_NUMBER"
             "version=$version"
