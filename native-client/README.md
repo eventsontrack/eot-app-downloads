@@ -81,3 +81,6 @@ The GitHub Actions workflow performs platform-scaffold generation, dependency re
 ## Launch guardrails
 
 The EOT owner has reserved both Floot native-build slots for the official launch. Do not trigger any Floot Android/iOS or desktop/native build until the owner explicitly authorizes it. Source checks and GitHub commits do not use those Floot build slots.
+
+
+The local SQLite cache is a device-side performance/offline layer only. The shared EOT Cloudflare Worker remains authoritative. Existing SharedPreferences data is migrated once and retained for rollback safety.
