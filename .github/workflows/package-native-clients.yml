@@ -9,6 +9,11 @@ name: Package EOT Flutter apps (manual only)
 on:
   workflow_dispatch:
     inputs:
+      source_ref:
+        description: Flutter source branch or tag to package
+        required: true
+        type: string
+        default: native-client-preparation
       platform:
         description: Platform to package
         required: true
@@ -44,8 +49,10 @@ jobs:
       run:
         working-directory: native-client
     steps:
-      - name: Check out selected source branch
+      - name: Check out selected Flutter source ref
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
 
       - name: Set up Flutter stable
         uses: subosito/flutter-action@v2
@@ -71,8 +78,10 @@ jobs:
       run:
         working-directory: native-client
     steps:
-      - name: Check out selected source branch
+      - name: Check out selected Flutter source ref
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -168,8 +177,10 @@ jobs:
       run:
         working-directory: native-client
     steps:
-      - name: Check out selected source branch
+      - name: Check out selected Flutter source ref
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
 
       - name: Set up Flutter stable
         uses: subosito/flutter-action@v2
@@ -214,8 +225,10 @@ jobs:
       run:
         working-directory: native-client
     steps:
-      - name: Check out selected source branch
+      - name: Check out selected Flutter source ref
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
 
       - name: Set up Flutter stable
         uses: subosito/flutter-action@v2
@@ -263,8 +276,10 @@ jobs:
       run:
         working-directory: native-client
     steps:
-      - name: Check out selected source branch
+      - name: Check out selected Flutter source ref
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
 
       - name: Set up Flutter stable
         uses: subosito/flutter-action@v2
