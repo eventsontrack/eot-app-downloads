@@ -5,6 +5,8 @@ import 'package:eot_native/screens/profile_screen.dart';
 
 Future<void> _noOp() async {}
 
+Future<Map<String, dynamic>> _noOpSave(Map<String, dynamic> values) async => values;
+
 void main() {
   testWidgets('profile separates live cloud features from account-gated features', (tester) async {
     await tester.binding.setSurfaceSize(const Size(900, 1200));
@@ -20,6 +22,8 @@ void main() {
             onSignOut: _noOp,
             accountSnapshot: null,
             accountSyncing: false,
+            onSaveProfile: _noOpSave,
+            onSaveAchievementSettings: _noOpSave,
           ),
         ),
       ),
