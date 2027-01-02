@@ -295,6 +295,19 @@ class EotAuthService {
     return EotAuthUser.fromJson(Map<String, dynamic>.from(userData));
   }
 
+  /// Returns the existing server-issued session token for authenticated EOT APIs.
+  Future<String?> readSessionToken() =>
+      _storage.read(_sessionStorageKey);
+
+  /// Persists a token freshly rotated by EOT's authenticated session endpoint.
+  Future<void> updateSessionToken(String token) async {
+    final value = token.trim();
+    if (value.isEmpty || value.length > 8192) {
+      throw const EotAuthException('EOT returned an invalid session token.');
+    }
+    await _storage.write(_sessionStorageKey, value);
+  }
+
   Future<void> logout() async {
     final cookie = await _storage.read(_sessionStorageKey);
     try {
