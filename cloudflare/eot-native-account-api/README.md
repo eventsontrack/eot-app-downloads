@@ -1,56 +1,65 @@
 # EOT Native Account API
 
-This Worker is a separate account-data service for the native Flutter clients. It is intentionally separate from `eot-audience-app`, so the live event/catalogue API is not replaced.
+This is a separate Cloudflare Worker for the Flutter-native Android, iOS, macOS and Windows clients. It uses the existing EOT account service for identity and the existing `eot-audience-app-db` D1 database for account-owned data.
 
-## Deployment
+## Security model
 
-- Worker: `eot-native-account-api`
-- Public base URL: `https://eot-native-account-api.eventsontrack-team.workers.dev`
-- Binding: `DB` → existing EOT D1 database `eot-audience-app-db`
-- Authentication authority: existing EOT Floot OAuth session service at `https://events-on-track.floot.app/_api/auth/session`
-- The Worker has no copied admin key, OAuth client secret, JWT signing secret, or client-supplied account ID.
+- The client completes the existing EOT/Floot Google OAuth flow in the external browser.
+- The client stores only the server-issued `floot_built_app_session` cookie value in the operating system's secure credential store.
+- Each account API request sends that value in the `X-EOT-Session` header over HTTPS.
+- The Worker calls EOT's `/_api/auth/session` endpoint server-to-server. It does not trust an account ID sent by the client.
+- The Worker derives the account ID from the user returned by the validated session endpoint.
+- The validated session response can rotate the session token using `X-EOT-Session-Renewed`.
+- There is no admin key, Floot OAuth client secret, or JWT signing key in the Flutter app or this Worker.
+- The `/health` route is public and contains no account data. Authenticated account routes return 401 when no valid session is provided.
 
-## Session trust model
+## Routes
 
-1. The Flutter app completes EOT's existing Google OAuth flow in the system browser.
-2. EOT consumes its one-use temporary token and issues the existing `floot_built_app_session` cookie.
-3. The app stores the session token using platform secure storage and sends it only over HTTPS as `X-EOT-Session`.
-4. This Worker forwards the token to EOT's `/_api/auth/session` endpoint in the cookie header.
-5. The Worker accepts only the user returned by that server-verified session and derives `account_id` from the verified numeric user ID. Client-supplied account IDs are ignored.
-6. If EOT rolls the session cookie, the Worker returns the replacement in `X-EOT-Session-Renewed`; the Flutter client saves it back to secure storage.
-
-The Worker does not log session tokens. All account responses are marked `Cache-Control: no-store`.
-
-## Endpoints
-
-| Method | Path | Purpose |
+| Method | Route | Purpose |
 |---|---|---|
-| GET | `/health` | Public service health |
-| GET | `/api/account/me` | Private account snapshot, profile, achievement settings, Saved events, follows and points status |
-| GET / PUT | `/api/account/profile` | Read or update the signed-in user's profile |
-| GET / PUT | `/api/account/achievement-settings` | Read or update private achievement-card preferences |
-| GET | `/api/account/points` | Read points only when an EOT participant record can be safely linked |
-| GET | `/api/account/saved-events` | List the signed-in user's Saved events |
-| PUT / DELETE | `/api/account/saved-events/{eventId}` | Save or remove one published/archived event |
-| GET | `/api/account/followed-artists` | List the signed-in user's followed artists |
-| PUT / DELETE | `/api/account/followed-artists/{artistId}` | Follow or unfollow one published artist |
+| GET | `/health` | Service health |
+| GET | `/api/account/me` | Current user, profile, achievement settings, saved events, followed artists and points |
+| GET / PUT | `/api/account/profile` | Read or update the current account profile |
+| GET / PUT | `/api/account/achievement-settings` | Read or update achievement-card preferences |
+| GET | `/api/account/points` | Read linked total and weekly points |
+| PUT / DELETE | `/api/account/saved-events/:eventId` | Save or unsave an existing EOT event |
+| GET | `/api/account/saved-events` | List saved event IDs |
+| PUT / DELETE | `/api/account/followed-artists/:artistId` | Follow or unfollow a published EOT artist |
+| GET | `/api/account/followed-artists` | List followed artist IDs |
 
-Every `/api/account/*` route requires a valid EOT session. Every D1 account query is scoped to the server-verified account ID.
+All paths other than `/health` require a valid EOT session.
 
-## Additive D1 migration
+## D1 migration
 
-The Worker uses existing `user_profiles`, `achievement_profile_settings`, `achievement_participants`, `achievement_points_ledger`, `events` and `artists` tables.
+The migration `migrations/0001_account_owned_data.sql` adds only three tables:
 
-It adds only:
-- `user_saved_events` — account-to-event saved state
-- `user_artist_follows` — account-to-artist follow state
-- `achievement_account_links` — a future verified mapping when an EOT app account ID differs from the achievement participant ID
+- `user_saved_events`
+- `user_artist_follows`
+- `achievement_account_links`
 
-No existing rows were deleted or rewritten by this migration.
+It does not alter or delete the existing EOT events, artists, user profile, achievement participants or points ledger. Foreign keys ensure that saved-event and followed-artist rows reference existing EOT records.
 
-## Current limits
+The existing `user_profiles` and `achievement_profile_settings` tables are reused, keyed by the verified EOT account ID.
 
-- The Worker is deployed and its D1 binding and workers.dev subdomain settings have been confirmed through the Cloudflare API. A public HTTP health check and end-to-end signed-in request still need a remote runner test.
-- Points return `linked: false` until the matching participant record exists under the account ID or an explicit account-to-participant mapping is populated. The Worker never guesses that mapping.
-- Push notifications and native-device token registration are not part of this service yet.
-- This service does not expose admin points-award mutations or the admin key.
+## Existing achievement points
+
+The Worker first looks for an achievement participant whose ID exactly matches the verified EOT account ID. If the existing EOT participant uses a different ID, an authorized EOT operator must create a row in `achievement_account_links` after verifying ownership. The native app never creates that link and never invents points.
+
+## Deploy
+
+The deployed Worker name is `eot-native-account-api`; it is bound to `eot-audience-app-db` as `DB`. Its `workers.dev` endpoint is:
+
+`https://eot-native-account-api.eventsontrack-team.workers.dev`
+
+From this directory, with an authorized Cloudflare CLI session:
+
+```bash
+npx wrangler d1 migrations apply eot-audience-app-db --remote
+npx wrangler deploy
+```
+
+The migration has already been applied to the live D1 database and the Worker has been separately uploaded. The GitHub Actions validation workflow also checks `/health` and verifies that anonymous access to `/api/account/me` returns HTTP 401.
+
+## Compatibility
+
+Keep this account API separate from `eot-audience-app`. It should not alter the existing public event catalogue Worker or its admin endpoints. Do not expose D1 account IDs, OAuth client secrets or admin credentials in client apps.
