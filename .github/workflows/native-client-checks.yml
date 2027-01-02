@@ -148,8 +148,8 @@ jobs:
           assert 'applicationId = "in.eventsontrack.app"' in android_gradle
           with open("android/gradle.properties", encoding="utf-8") as stream:
               android_properties = stream.read()
-          assert "android.builtInKotlin=true" in android_properties
-          assert "android.newDsl=true" in android_properties
+          assert "android.builtInKotlin=false" in android_properties
+          assert "android.newDsl=false" in android_properties
           with open("android/app/src/main/java/in/eventsontrack/app/MainActivity.java", encoding="utf-8") as stream:
               main_activity = stream.read()
           assert "package in.eventsontrack.app;" in main_activity

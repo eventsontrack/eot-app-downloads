@@ -4,7 +4,7 @@ This document is designed to keep the limited Floot native-build allowance prote
 
 ## Work that can be completed before using a build slot
 
-- Establish a real native-rendered application source for iOS, macOS and Windows. The release-asset repository is not the native app source.
+- Establish a real native-rendered application source for Android, iOS, macOS and Windows. The release-asset repository is not the native app source.
 - Use the EOT Cloudflare Worker and existing D1 database as the single source of truth for event, artist, tour, announcement and account-related data. Do not create platform-specific copies of the live catalogue.
 - Implement and test the shared API, realtime invalidation, reconnect and cache-reconciliation requirements in [NATIVE_CLIENT_SYNC_CONTRACT.md](NATIVE_CLIENT_SYNC_CONTRACT.md).
 - Resolve the account-sync security gate: identify the real sign-in/session provider and implement authenticated self-service profile and achievement routes which derive the account identity from a verified server-side session. Never put the admin key in a client or trust a client-supplied account ID.
