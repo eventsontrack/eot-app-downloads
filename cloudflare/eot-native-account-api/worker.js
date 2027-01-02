@@ -372,7 +372,8 @@ async function getAccountSnapshot(env, account) {
     user: account.user,
     profile,
     achievementSettings: settings,
-    savedEventIds: (saved.results || []).map(row => row.event_id),
+    savedEventIds: (saved.results || []).map(row => row.id),
+    savedEvents: saved.results || [],
     followedArtistIds: (followed.results || []).map(row => row.artist_id),
     points,
   };
