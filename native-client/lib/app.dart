@@ -125,6 +125,7 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
   Future<void> _syncAccountSnapshot() async {
     if (_accountSyncing || _authUser == null) return;
     _accountSyncing = true;
+    if (mounted) setState(() {});
     try {
       final snapshot = await _accountApi.fetchSnapshot();
       final cloudSnapshots = <String, EotEvent>{};
@@ -151,6 +152,7 @@ class _EotHomeShellState extends State<EotHomeShell> with WidgetsBindingObserver
       }
     } finally {
       _accountSyncing = false;
+      if (mounted) setState(() {});
     }
   }
 
