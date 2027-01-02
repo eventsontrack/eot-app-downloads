@@ -69,7 +69,8 @@ Motion patterns:
 - Use a soft fade + short 8–12 logical-pixel slide + subtle 0.985-to-1.0 scale for page/panel changes.
 - Use a restrained 0.985 scale response while a content card is pressed and a 1.008 hover lift on desktop; return smoothly to rest on release/exit.
 - Animate the iOS selected capsule horizontally between all five tab destinations and the macOS selected capsule vertically between rail destinations. Do not animate a full rectangular block across the entire navigation.
-- On iOS/macOS glass chrome, use a single soft reflective highlight sweep on entry/selection, a slim bright rim, spring-eased selected-segment travel and a scale/fade icon swap. Keep reflections low-opacity and clipped to the glass surface.
+- On iOS/macOS glass chrome, use a single soft reflective highlight sweep on entry/selection, a slim bright rim, spring-eased selected-segment travel and a scale/fade icon swap. Keep reflections low-opacity and clipped to the glass surface. Keep the glass navigation surface keyed stably so its selected capsule can travel continuously; restart the one-shot sweep on each selection change without leaving a controller ticking at idle.
+- Run a one-shot fade + 10px rise + 0.988-to-1 scale on newly inserted event cards; stable event keys ensure live catalogue refreshes do not replay existing cards. Artist tiles, promo banners and tour accordions use the shared 0.985 press / 1.008 desktop-hover response.
 - Crossfade event poster images when loaded. Preserve the existing branded poster fallback.
 - Do not replay page-entry animations on every small realtime update.
 - Do not auto-scroll the user when live records arrive. Show a discreet “New events”/“Updates available” affordance and let the user refresh.

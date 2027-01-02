@@ -25,7 +25,9 @@ class EotEventCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final date = _dateRange(event.eventDate, event.endDate);
-    return EotInteractiveScale(
+    return EotReveal(
+      key: ValueKey('eot-event-reveal-${event.id}'),
+      child: EotInteractiveScale(
       child: Container(
       margin: const EdgeInsets.only(bottom: 13),
       decoration: BoxDecoration(
@@ -120,7 +122,7 @@ class EotEventCard extends StatelessWidget {
           ),
         ),
       ),
-      ));
+      )));
   }
 }
 

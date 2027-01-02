@@ -12,12 +12,14 @@ class EotFrostedSurface extends StatefulWidget {
     this.padding = EdgeInsets.zero,
     this.margin = EdgeInsets.zero,
     this.radius = 24,
+    this.sweepToken,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final EdgeInsetsGeometry margin;
   final double radius;
+  final int? sweepToken;
 
   @override
   State<EotFrostedSurface> createState() => _EotFrostedSurfaceState();
@@ -50,6 +52,15 @@ class _EotFrostedSurfaceState extends State<EotFrostedSurface>
     } else {
       _sheenController.stop();
       _sheenController.value = 0;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant EotFrostedSurface oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.sweepToken != widget.sweepToken &&
+        _motionAllowed == true) {
+      _sheenController.forward(from: 0);
     }
   }
 
@@ -190,7 +201,8 @@ class EotGlassBottomNavigation extends StatelessWidget {
     final index = selectedIndex.clamp(0, _destinations.length - 1);
     final alignment = -1 + (2 * (index + .5) / _destinations.length);
     return EotFrostedSurface(
-      key: ValueKey('eot-ios-glass-nav-$index'),
+      key: const ValueKey('eot-ios-glass-nav'),
+      sweepToken: index,
       margin: const EdgeInsets.fromLTRB(9, 9, 9, 7),
       padding: const EdgeInsets.all(5),
       radius: 36,
@@ -347,7 +359,8 @@ class EotGlassNavigationRail extends StatelessWidget {
     return SizedBox(
       width: 116,
       child: EotFrostedSurface(
-        key: ValueKey('eot-macos-glass-nav-$index'),
+        key: const ValueKey('eot-macos-glass-nav'),
+        sweepToken: index,
         margin: const EdgeInsets.fromLTRB(9, 12, 8, 12),
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 12),
         radius: 30,

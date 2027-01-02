@@ -64,3 +64,99 @@ class _EotInteractiveScaleState extends State<EotInteractiveScale> {
     );
   }
 }
+
+
+/// One-shot entrance motion for newly inserted content. Stable keys keep an
+/// existing event from replaying its entrance when live catalogue data refreshes.
+class EotReveal extends StatefulWidget {
+  const EotReveal({
+    super.key,
+    required this.child,
+    this.duration = const Duration(milliseconds: 300),
+    this.distance = 10,
+    this.beginScale = .988,
+  });
+
+  final Widget child;
+  final Duration duration;
+  final double distance;
+  final double beginScale;
+
+  @override
+  State<EotReveal> createState() => _EotRevealState();
+}
+
+class _EotRevealState extends State<EotReveal> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late Animation<double> _opacity;
+  late Animation<Offset> _slide;
+  late Animation<double> _scale;
+  bool? _motionAllowed;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(vsync: this, duration: widget.duration);
+    _configureAnimations();
+  }
+
+  void _configureAnimations() {
+    final curve = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
+    _opacity = curve;
+    _slide = Tween<Offset>(
+      begin: Offset(0, widget.distance / 300),
+      end: Offset.zero,
+    ).animate(curve);
+    _scale = Tween<double>(begin: widget.beginScale, end: 1).animate(curve);
+  }
+
+  @override
+  void didUpdateWidget(covariant EotReveal oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.duration != widget.duration ||
+        oldWidget.distance != widget.distance ||
+        oldWidget.beginScale != widget.beginScale) {
+      _controller.duration = widget.duration;
+      _configureAnimations();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final allowed = !MediaQuery.of(context).disableAnimations;
+    if (_motionAllowed == allowed) return;
+    _motionAllowed = allowed;
+    if (allowed) {
+      if (_controller.value == 0) _controller.forward();
+    } else {
+      _controller.stop();
+      _controller.value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _controller,
+        child: widget.child,
+        builder: (context, child) => FadeTransition(
+          key: const ValueKey('eot-reveal-fade'),
+          opacity: _opacity,
+          child: SlideTransition(
+            key: const ValueKey('eot-reveal-slide'),
+            position: _slide,
+            child: ScaleTransition(
+              key: const ValueKey('eot-reveal-scale'),
+              scale: _scale,
+              child: child,
+            ),
+          ),
+        ),
+      );
+}

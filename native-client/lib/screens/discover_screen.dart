@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/models.dart';
+import '../ui/motion.dart';
 import '../ui/theme.dart';
 import '../widgets/event_card.dart';
 import '../widgets/content_frame.dart';
@@ -423,7 +424,7 @@ class _PromoBannerCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) => EotInteractiveScale(child: Material(
     color: EotTheme.panel,
     borderRadius: BorderRadius.circular(18),
     clipBehavior: Clip.antiAlias,
@@ -479,7 +480,7 @@ class _PromoBannerCard extends StatelessWidget {
         ],
       ),
     ),
-  );
+  ));
 }
 
 class _BannerFallback extends StatelessWidget {
@@ -536,7 +537,7 @@ class _ArtistMiniCard extends StatelessWidget {
   final bool isFollowing;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) => EotInteractiveScale(child: Material(
     color: Colors.transparent,
     child: InkWell(
       onTap: onTap,
@@ -561,7 +562,7 @@ class _ArtistMiniCard extends StatelessWidget {
         ]),
       ),
     ),
-  );
+  ));
 }
 
 class _ArtistDetailSheet extends StatelessWidget {
@@ -687,7 +688,7 @@ class _TourCard extends StatelessWidget {
   final Future<void> Function(EotEvent event) onToggleSaved;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => EotInteractiveScale(child: Container(
     margin: const EdgeInsets.only(bottom: 9),
     padding: const EdgeInsets.symmetric(horizontal: 13),
     decoration: BoxDecoration(
@@ -730,7 +731,7 @@ class _TourCard extends StatelessWidget {
         ],
       ),
     ),
-  );
+  ));
 }
 
 class _SyncWarning extends StatelessWidget {
