@@ -19,7 +19,7 @@ This folder is the source for a genuine native-rendered EOT application for Andr
 - Compressed local catalogue cache for offline reading. The cached catalogue is restored at launch and reconciled with the live server when connectivity returns.
 - Compressed archived-history snapshot cache. Previously fetched past events remain readable offline and are refreshed from the server on the next successful connection.
 - Device-local Saved items with event snapshots. A saved event remains visible when it disappears from the active upcoming feed.
-- Device-local followed-artist radar with the next published events for each followed artist; this preference is not represented as account-synced until secure audience sign-in is available.
+- Followed-artist radar with the next published events for each followed artist. Guest follows remain device-local and are merged into the verified EOT account on first sign-in; authenticated follows are stored in the shared D1 database.
 - Cached public weekly leaderboard and winners for offline viewing; new totals and published winners reconcile from the Worker when online.
 - Public weekly achievement leaderboard data from the EOT Worker.
 - A Past Events view backed by the read-only archived-events API, with pagination and explicit archived labels.
@@ -48,20 +48,23 @@ The EOT Worker already archives expired published events on its scheduled India-
 
 The Past Events screen reads `GET /api/events/archive` and shows only records whose server status is `archived`. Draft, hidden and cancelled records are not included. Previously fetched archive history is cached for offline reading, then reconciled when connectivity returns. The app uses the server's archive state and never decides archive status from the device clock.
 
-## Account, points and saved-list sync — not yet complete
+## Account, profile and saved-list sync
 
-The D1 database has EOT profile and achievement tables, but the reviewed Worker mutation endpoints for profiles and points are admin-key protected. A secure native user sign-in/session exchange and self-service profile/points API have not yet been verified.
+The native app uses the existing EOT account system rather than creating a second user directory.
 
-Until that exists:
-- No admin key is included in this client.
-- The app does not trust a device-supplied account ID as a login identity.
-- Personal profile, private points, badges and achievements are not falsely marked as synced.
-- Saved events are device-local for now, not cloud account-synced.
-- The public weekly leaderboard remains available because it has a public read endpoint.
+- Google sign-in opens EOT's existing OAuth flow in the external browser. The app stores the resulting server-issued `floot_built_app_session` value in the operating system's secure credential store.
+- Every account-data request is authenticated. The separate `eot-native-account-api` Worker validates the session with EOT server-to-server and derives the account ID from the verified response; the app cannot choose or impersonate an account ID.
+- Saved event IDs and followed artist IDs are stored in the existing `eot-audience-app-db` D1 database. Device-only guest selections are migrated to the verified account on first sign-in. Local SQLite remains a cache/offline layer.
+- Member bio, city, favourite genres/artists, visibility toggles and achievement-card theme/accent/layout/preferences are read and written through the same authenticated `/_api/user/member_profile` endpoint used by the EOT website. The source of truth for these fields is the existing Floot/Postgres member-profile record, not a second D1 profile row.
+- The native app never includes `PANEL_ACCESS`, an admin key, the Floot OAuth client secret or a JWT signing secret.
+- Points are read only from existing EOT achievement records. They appear only when the account is already linked to the correct achievement participant, either by a verified ID match or an operator-approved `achievement_account_links` row. The app never invents points or creates that link.
+- The public weekly leaderboard remains available independently of personal sign-in.
+
+The Flutter tests cover the OAuth/session flow, authenticated account requests, saved/followed routes, website member-profile reads/writes and the native profile settings screen. A real owner sign-in and authenticated read/write test on a physical device is still required before treating the account integration as production-verified. Native push credentials and device notification delivery are also still pending.
 
 ## Platform project files
 
-The android/, ios/, macos/ and windows/ folders contain separate platform project scaffolds and source configuration. Android includes a real FlutterActivity entry point, Gradle project, INTERNET permission, EOT dark launch screen, legacy launcher icons and Android 8+ adaptive icon resources. No Android, iOS, macOS or Windows binary has been packaged or tested on a real device.
+The android/, ios/, macos/ and windows/ folders contain separate platform project scaffolds and source configuration. Android includes a real FlutterActivity entry point, Gradle project, INTERNET permission, EOT dark launch screen, legacy launcher icons and Android 8+ adaptive icon resources. GitHub Actions has produced debug packages for Android, Windows and macOS, plus an unsigned iOS app bundle. These are development builds only; no platform has completed real-device QA.
 
 Application ID / bundle identifier: in.eventsontrack.app
 
@@ -71,7 +74,7 @@ Android release signing is intentionally not configured with a committed key. A 
 
 ## Build packages (manual workflow only)
 
-The separate GitHub Actions workflow `.github/workflows/package-native-clients.yml` can package Android, iOS, macOS and Windows from this Flutter source. It is triggered manually only; it is not called by push/PR source checks and does not use Floot native-build units. Read [the packaging/account guide](../docs/FLUTTER_RELEASE_AND_ACCOUNT_SETUP.md) before any package run. The workflow first runs analysis/tests, uploads platform artifacts with SHA-256 checksums, and retains the artifacts for 7 days. Android release mode requires a long-lived owner-kept keystore configured as GitHub Actions secrets. iOS output is unsigned without Apple signing; macOS output is not Developer ID signed/notarized; Windows output includes an unsigned app-folder ZIP and per-user Inno Setup installer EXE.
+The GitHub Actions workflow `.github/workflows/package-native-clients.yml` can package Android, iOS, macOS and Windows from this Flutter source. It supports manual builds and a narrow marker-only push trigger; ordinary source pushes do not package apps, and no Floot native-build units are used. Read [the packaging/account guide](../docs/FLUTTER_RELEASE_AND_ACCOUNT_SETUP.md) before any package run. The workflow first runs analysis/tests, uploads platform artifacts with SHA-256 checksums, and retains the artifacts for 7 days. Android release mode requires a long-lived owner-kept keystore configured as GitHub Actions secrets. iOS output is unsigned without Apple signing; macOS output is not Developer ID signed/notarized; Windows output includes an unsigned app-folder ZIP and per-user Inno Setup installer EXE.
 
 ## Run source checks
 
