@@ -306,7 +306,7 @@ class _TopBar extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(13),
             child: Image.asset(
-              'assets/branding/eot-app-icon-256.webp',
+              'assets/branding/eot-app-icon.png',
               width: 43,
               height: 43,
               fit: BoxFit.cover,
