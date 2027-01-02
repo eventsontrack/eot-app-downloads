@@ -95,7 +95,7 @@ void main() {
       }
 
       if (request.url.path == '/_api/auth/establish_session') {
-        final payload = jsonDecode(request.body) as Map<String, dynamic>;
+        final payload = jsonDecode((request as http.Request).body) as Map<String, dynamic>;
         expect(
           (payload['json'] as Map<String, dynamic>)['tempToken'],
           'one-time-token',
